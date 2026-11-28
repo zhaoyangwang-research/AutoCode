@@ -4,6 +4,8 @@ from tools.builtin.edit_file import EditTool
 from tools.builtin.shell import ShellTool
 from tools.builtin.list_dir import ListDirTool
 from tools.builtin.grep import GrepTool
+from tools.builtin.glob import GlobTool
+
 from tools.memory import MemoryTool
 
 __all__ = [
@@ -13,6 +15,7 @@ __all__ = [
     "ShellTool", 
     "ListDirTool", 
     "GrepTool", 
+    "GlobTool",
     "MemoryTool"
     ]
 
@@ -25,6 +28,7 @@ def get_all_builtin_tools() -> list[type]:
         ShellTool, 
         ListDirTool,
         GrepTool,
+        GlobTool,
         MemoryTool
     ]
 

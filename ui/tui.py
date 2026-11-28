@@ -77,6 +77,7 @@ class TUI:
             "shell": ["command", "timeout", "cwd"],
             "list_dir": ["path", "include_hidden"], 
             "grep": ["path", "case_insensitive", "pattern"], 
+            "glob": ["path", "pattern"], 
             'memory': ["action", "key", "value"]
         }
         
@@ -376,6 +377,23 @@ class TUI:
                 )
             )
 
+        elif name == 'glob' and success:
+            matches = metadata.get('matches')
+
+            if isinstance(matches, int):
+                blocks.append(Text(f"{matches} matches", style = 'muted'))
+
+            output_display = truncate_text(output, self.config.model_name, self._max_block_tokens)
+
+            blocks.append(
+                Syntax(
+                    output_display,
+                    "text",
+                    theme= "monokai",
+                    word_wrap = True,
+                )
+            )
+
         elif name == "memory" and success:
             action = args.get('action')
             key = args.get("key")
@@ -388,7 +406,6 @@ class TUI:
                 summary.append(key)
             if isinstance('found', bool):
                 summary.append('found' if found else 'missing')
-
 
             if summary:
                 blocks.append(Text("".join(summary), style='muted'))
