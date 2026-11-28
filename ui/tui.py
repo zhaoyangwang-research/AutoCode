@@ -18,10 +18,6 @@ from utils.paths import display_path_rel_to_cwd
 from utils.text import truncate_text
 import re
 
-
-
-
-
 AGENT_THEME = Theme(
     {
         #general
@@ -57,8 +53,8 @@ class TUI:
         self._tool_args_by_call_id: dict[str, dict[str, Any]] = {}
         self.config = config
         self.cwd = self.config.cwd
-        self._max_block_tokens = 240 
-        
+        self._max_block_tokens = 2400 
+
     def begin_assistant(self) -> None:
         self.console.print()
         self.console.print(Rule(Text("Assistant", style="assistant")))
@@ -80,6 +76,7 @@ class TUI:
             'edit':  ["path", "replace_all", "old_string", "new_string"], 
             "shell": ["command", "timeout", "cwd"],
             "list_dir": ["path", "include_hidden"], 
+            "grep": ["path", "case_insensitive", "pattern"], 
             'memory': ["action", "key", "value"]
         }
         
@@ -301,7 +298,7 @@ class TUI:
                 theme='monokai', 
                 word_wrap=True))
 
-        elif name == "shell":
+        elif name == "shell" and success :
             command = args.get('command')
 
             if isinstance(command, str) and command.strip():
@@ -356,6 +353,28 @@ class TUI:
                 )
             )
 
+        elif name == 'grep' and success:
+            matches = metadata.get('matches')
+            files_searched = metadata.get('files_searched')
+            summary = []
+            if isinstance(matches, int):
+                summary.append(f"{matches} matches")
+            if isinstance(files_searched, int):
+                summary.apend(f"searched {files_searched} files")
+
+            if summary:
+                blocks.append(Text("".join(summary), style = 'muted'))
+
+            output_display = truncate_text(output, self.config.model_name, self._max_block_tokens)
+
+            blocks.append(
+                Syntax(
+                    output_display,
+                    "text",
+                    theme= "monokai",
+                    word_wrap = True,
+                )
+            )
 
         elif name == "memory" and success:
             action = args.get('action')

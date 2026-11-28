@@ -2,7 +2,7 @@ import re
 from tools.base import Tool, ToolKind, ToolInvocation, ToolResult
 from pydantic import BaseModel, Field
 import os
-from utils.paths import resolve_path
+from utils.paths import resolve_path, is_binary_file
 from pathlib import Path
 
 
@@ -12,7 +12,6 @@ class GrepParams(BaseModel):
     case_insensitive: bool = Field(
         False, 
         description = "Cost-insensitive search (default: false)", )
-
 
 class GrepTool(Tool):
     name = "grep"
@@ -51,7 +50,7 @@ class GrepTool(Tool):
             file_matches = False
 
             output_lines = []
-            for i, line in lines:
+            for i, line in enumerate(lines, start = 1):
                 if pattern.search(line):
                     matches += 1
                     if not file_matches:
@@ -69,6 +68,7 @@ class GrepTool(Tool):
                 metadata = {
                     "path": str(search_path),
                     "matches": matches,
+                    "files_searched": len(files),
                 },
             )
         
@@ -78,12 +78,15 @@ class GrepTool(Tool):
             metadata = {
                 "path": str(search_path),
                 "matches": matches,
+                "files_searched": len(files),
+
             }
         )
 
     def _find_files(self, search_path: Path) -> list[Path]:
         files = []
         for root, dirs, filenames in os.walk(search_path):
+            dir[:] = [d for d in dirs if d not in {'node_modules', '__pycach__', '.git', '.venv', 'venv'}]
             for filename in filenames:
                 if filename.startwith('.'):
                     continue
@@ -94,7 +97,9 @@ class GrepTool(Tool):
                         return files
 
         return files 
-        
+
+
+
             
 
 
