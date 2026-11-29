@@ -1,11 +1,9 @@
-import re
+from urllib.parse import urlparse
+import httpx
+
 from tools.base import Tool, ToolKind, ToolInvocation, ToolResult
 from pydantic import BaseModel, Field
-import os
-from utils.paths import resolve_path, is_binary_file
-from pathlib import Path
-from ddgs import DDGS
-import httpx
+
 
 
 class WebFetchParams(BaseModel):

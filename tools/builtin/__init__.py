@@ -6,6 +6,8 @@ from tools.builtin.list_dir import ListDirTool
 from tools.builtin.grep import GrepTool
 from tools.builtin.glob import GlobTool
 from tools.builtin.web_search import WebSearchTool
+from tools.builtin.web_fetch import WebFecthTool
+
 
 from tools.memory import MemoryTool
 
@@ -18,6 +20,7 @@ __all__ = [
     "GrepTool", 
     "GlobTool",
     "WebSearchTool",
+    "WebFecthTool",
     "MemoryTool"
     ]
 
@@ -32,6 +35,7 @@ def get_all_builtin_tools() -> list[type]:
         GrepTool,
         GlobTool,
         WebSearchTool,
+        WebFecthTool, 
         MemoryTool
     ]
 

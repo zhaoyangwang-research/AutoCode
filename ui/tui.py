@@ -421,6 +421,38 @@ class TUI:
                 )
             )
 
+        elif name == 'web_fetch' and success:
+            status_code = metadata.get("status_code")
+            content_length = args.get("content_length")]
+            url = args.get("url")
+            summary = []
+
+            if isinstance(status_code, int):
+                summary.append(str(status_code))
+            if isinstance(content_length, int):
+                summary.append(f"{content_length} bytes")
+
+            if isinstance(url, str):
+                blocks.append(url)
+
+            if summary:
+                blocks.append(Text("".join(str(summary)), syle = "muted"))
+
+            output_display = truncate_text(
+                output, 
+                self.config.model_name, 
+                self._max_block_tokens
+            )
+
+            blocks.append(
+                Syntax(
+                    output_display,
+                    "text",
+                    theme= "monokai",
+                    word_wrap = True,
+                )
+            )
+
         elif name == "memory" and success:
             action = args.get('action')
             key = args.get("key")
