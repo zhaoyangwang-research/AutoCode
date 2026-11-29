@@ -61,3 +61,4 @@ class WebSearchTool(Tool):
             "results": len(results),
             }, 
         )
+
