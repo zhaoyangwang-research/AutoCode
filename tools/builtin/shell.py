@@ -1,20 +1,38 @@
 import os
+import sys
+import asyncio
 from pathlib import Path
-from tools.base import Tool, ToolKind
+import signal
+from tools.base import Tool, ToolKind, ToolConfirmation, ToolInvocation, ToolResult
 from pydantic import BaseModel, Field
-
 import fnmatch
 
 BLOCKED_COMMANDS = {
     "rm -rf /",
-    "rm -rf ~"
+    "rm -rf ~",
+    "rm -rf /*",
+    "dd if=/dev/zerp",
+    "dd if=/deve/random",
+    "mkfs",
+    "fdisk",
+    "parted",
+    ":(){ :|:& };:",
+    "chmod 777 /",
+    "chmod -R 777",
+    "shutdown",
+    "reboot",
+    "halt",
+    "poweroff",
+    "init 0",
+    "init 6",
 }
 
 class ShellParams(BaseModel):
     command: str = Field(..., description= 'The shell command to execute')
-    timeout: int = Field(120, ge=1, le=600, description='Timeout in seconds (default:120)')
+    timeout: int = Field(
+        120, ge=1, le=600, description='Timeout in seconds (default:120)'
+    )
     cwd: str | None = Field(None, description='working directory for the command')
-
 
 class ShellTool(Tool):
     name = 'shell'
@@ -24,6 +42,29 @@ class ShellTool(Tool):
 
     schema = ShellParams
 
+    async def get_confirmation(
+        self, 
+        invocation: ToolInvocation
+    ) -> ToolConfirmation | None:
+        params = ShellParams(**invocation.params)
+
+        for blocked in BLOCKED_COMMANDS:
+            if blocked in params.command:
+                return ToolConfirmation(
+                    tool_name=self.name,
+                    params=invocation.params,
+                    description=f"Execute (BLOCKED): {params.command}",
+                    command=params.command,
+                    is_dangerous=True,
+                )
+        return ToolConfirmation(
+            tool_name=self.name,
+            params=invocation.params,
+            description=f"Execute: {params.command}",
+            command=params.command,
+            is_dangerous=False,
+        )
+
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = ShellParams(**invocation.params)
 
@@ -31,8 +72,8 @@ class ShellTool(Tool):
         for blocked in BLOCKED_COMMANDS:
             if blocked in command:
                 return ToolResult.error_result(
-                    f'Command blocked for safety: {params.command}',
-                    metadata = {'blocked': True}
+                    f"Command blocked for safety: {params.command}",
+                    metadata = {'blocked': True},
                 )
 
         if params.cwd:
@@ -46,7 +87,7 @@ class ShellTool(Tool):
             return ToolResult.error_result(f"Working directory doesn't exist: {cwd}")
 
         env = self._build_environment()
-        if sys.platform == 'win32':
+        if sys.platform == "win32":
             shell_cmd = ['cmd.exe', '/c', params.command]
         else:
             shell_cmd = ["/bin/bash", "-c", params.command]
@@ -60,20 +101,16 @@ class ShellTool(Tool):
             start_new_session = True,
         )
 
-
         try: 
-
             stdout_data, stderr_data = await asyncio.wait_for(
                 process.communicate(), 
                 timeout= params.timeout,
             )
-
         except asyncio.TimeoutError:
             if sys.platform != 'win32':
                 os.killpg(os.getpgid(process.pid), signal.SIGKILL)
             else:
                 process.kill()
-
             await process.wait()
             return ToolResult.error_result(f"Command timed out after {params.timeout}s")
 
@@ -86,7 +123,7 @@ class ShellTool(Tool):
             output += stdout.rstrop()
 
         if stderr.strip():
-            output += '--- stdrr ---'
+            output += '\n--- stdrr ---\n'
             output += stderr.rstrip()
 
         if exit_code !=0:
@@ -102,36 +139,15 @@ class ShellTool(Tool):
             exit_code = exit_code
         )
 
-
-
-
-        
-        
-
-        
-
-
-
-
-        
-
-        
-
-
-
-
-
-
-
-
-
     def _build_environment(self) -> dict[str, str]:
         env = os.environ.copy()
         shell_environment = self.config.shell_environment
 
         if not shell_environment.ignore_default_excludes:
             for pattern in shell_environment.exclude_patterns:
-                key_to_remove = [k for k in env.keys() if fnmatch.fnmatch(k.upper(), pattern.upper())]
+                keys_to_remove = [
+                    k for k in env.keys() if fnmatch.fnmatch(k.upper(), pattern.upper())
+                ]
 
                 for k in keys_to_remove:
                     del env[k]
@@ -140,33 +156,3 @@ class ShellTool(Tool):
             env.update(shell_environment.set_vars)
 
         return env
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-
-    
-
-
-
