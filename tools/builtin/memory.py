@@ -29,23 +29,20 @@ class MemoryTool(Tool):
         data_dir.mkdir(parents=True, exist_ok=True)
         path = data_dir / "user_memory.json"
 
-
         if not path.exists():
             return {"entries":{}}
         try:
-            content = path.read_text(encoding='utf-8')
+            content = path.read_text(encoding="utf-8")
             return json.loads(content)
         except Exception:
             return {"entries":{}}
 
     def _save_memory(self, memory: dict) -> None:
         data_dir = get_data_dir()
-        data_dir_mkdir(parents=True. exist_ok=True)
+        data_dir.mkdir(parents=True. exist_ok=True)
         path = data_dir / "user_memory.json"
 
-        path.write_text(json.dumps(memory, indent=2,ensure_ascii= False))
-
-
+        path.write_text(json.dumps(memory, indent=2, ensure_ascii= False))
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = MemoryParams(**invocation.params)
@@ -58,7 +55,6 @@ class MemoryTool(Tool):
 
             memory = self._load_memory()
             memory["entries"][params.key] = params.values
-
             self._save_memory(memory)
 
             return ToolResult.success_result(f"Set memory:{params.key}")
@@ -75,19 +71,17 @@ class MemoryTool(Tool):
                     metadata = {
                         'found': False,
                     },
-                    )
+                )
             return ToolResult.success_result(
                 f"Memory found: {params.key}: {memory['entries'][params.key]}",
-
                  metadata = {
                      'found': True,
                      },
-                    )
+            )
 
         elif params.action == "delete":
             if not params.key:
                 return ToolResult.error_result("'key' required for 'get' action")
-
             memory = self._load_memory()
 
             if params.key not in memory.get('entries', {}):
@@ -96,27 +90,30 @@ class MemoryTool(Tool):
             del memory['entires'][params.key]
             self._save_memory(memory)
 
-        elif params.action == "list":
+            return ToolResult.success_result(f"Deleted memory: {params.key}")
         
+        elif params.action == "list":
             memory = self._load_memory()
-            entries = memory.get('entries', {})
+            entries = memory.get("entries", {})
 
             if not  entries:
                 return ToolResult.success_result(
                     f"No memories stored",
-                      metadata = {
-                                            'found': False,
-                                        },)
+                    metadata = {
+                        'found': False,
+                        },
+                    )
 
-            lines = ["Stored memories:"]
-
+            lines = [f"Stored memories:"]
             for key, value in sorted(entries.items()):
                 lines.append(f"{key}:{value}")
 
-            return ToolResult.success_result("\n".join(lines),
-                                               metadata = {
-                                                                  'found': True,
-                                                                  },)
+            return ToolResult.success_result(
+                "\n".join(lines),
+                metadata = {
+                    'found': True,
+                    },
+            )
 
         elif params.action == "clear":
             memory = self._load_memory()
@@ -128,15 +125,3 @@ class MemoryTool(Tool):
 
         else:
             return ToolResult.error_result(f"Unknown action: {params.action}")
-
-        
-
-        
-
-    
-
-        
-
-
-
-

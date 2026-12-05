@@ -9,7 +9,7 @@ from tools.builtin.web_search import WebSearchTool
 from tools.builtin.web_fetch import WebFecthTool
 from tools.builtin.todo import TodosTool
 
-from tools.memory import MemoryTool
+from tools.builtin.memory import MemoryTool
 
 __all__ = [
     "ReadFileTool",

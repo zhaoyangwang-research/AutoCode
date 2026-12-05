@@ -1,12 +1,13 @@
 from tools.base import Tool, ToolKind, ToolInvocation, ToolResult
 from pydantic import BaseModel, Field
-
+from utils.paths import resolve_path
 
 class ListDirParams(BaseModel):
-    path: str = Field("", description = 'Directory path to list (default: current directory)')
+    path: str = Field(".", description = 'Directory path to list (default: current directory)')
     include_hidden: bool = Field(
         False, 
-        description = 'Whether to include hidden files and directories (default: fasel)')
+        description = 'Whether to include hidden files and directories (default: fasel)'
+        )
 
 
 class ListDirTool(Tool):
@@ -24,7 +25,7 @@ class ListDirTool(Tool):
             return ToolResult.error_result(f"Directory does not exist: {dir_path}")
 
         try:
-            sorted(dir_path.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+            items = sorted(dir_path.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
         except Exception as e:
             return ToolResult.error_result(f'Error listing directory: {e}')
 
@@ -41,7 +42,6 @@ class ListDirTool(Tool):
         for item in items: 
             if items.is_dir():
                 lines.append(f"{item.name}/")
-
             else:
                 lines.append(item.name)
 
@@ -50,7 +50,7 @@ class ListDirTool(Tool):
             metadata = {
                 "path": str(dir_path),
                 "entries": len(items),
-            }
+            }, 
         )
 
 
