@@ -13,7 +13,9 @@ class GlobParams(BaseModel):
 
 class GlobTool(Tool):
     name = "glob"
-    description = "Find files matching a glob pattern. Supports ** for recursive matching."
+    description = (
+        "Find files matching a glob pattern. Supports ** for recursive matching."
+    )
     kind = ToolKind.READ
     schema = GlobParams
 
@@ -39,7 +41,6 @@ class GlobTool(Tool):
                 rel_path = file_path
 
             output_lines.append(str(rel_path))
-            file_matches = False
 
         if len(matches) > 1000:
             output_lines.append(f"...(limited to 1000 results)")
@@ -55,10 +56,16 @@ class GlobTool(Tool):
     def _find_files(self, search_path: Path) -> list[Path]:
         files = []
         for root, dirs, filenames in os.walk(search_path):
-            dir[:] = [d for d in dirs if d not in {'node_modules', '__pycach__', '.git', '.venv', 'venv'}]
+            dir[:] = [
+                d 
+                for d in dirs 
+                if d not in {'node_modules', '__pycach__', '.git', '.venv', 'venv'}
+            ]
+
             for filename in filenames:
                 if filename.startwith('.'):
                     continue
+                
                 file_path = Path(root) / filename
                 if not is_binary_file(file_path):
                     files.append(file_path)

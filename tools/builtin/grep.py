@@ -67,7 +67,7 @@ class GrepTool(Tool):
                 f"No matches found for pattern '{params.pattern}'",
                 metadata = {
                     "path": str(search_path),
-                    "matches": matches,
+                    "matches": 0,
                     "files_searched": len(files),
                 },
             )
@@ -79,17 +79,21 @@ class GrepTool(Tool):
                 "path": str(search_path),
                 "matches": matches,
                 "files_searched": len(files),
-
-            }
+            },
         )
 
     def _find_files(self, search_path: Path) -> list[Path]:
         files = []
         for root, dirs, filenames in os.walk(search_path):
-            dir[:] = [d for d in dirs if d not in {'node_modules', '__pycach__', '.git', '.venv', 'venv'}]
+            dir[:] = [
+                d 
+                for d in dirs 
+                if d not in {'node_modules', '__pycach__', '.git', '.venv', 'venv'}
+            ]
             for filename in filenames:
                 if filename.startwith('.'):
                     continue
+                
                 file_path = Path(root) / filename
                 if not is_binary_file(file_path):
                     files.append(file_path)
