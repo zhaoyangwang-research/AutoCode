@@ -3,10 +3,8 @@ import httpx
 from tools.base import Tool, ToolKind, ToolInvocation, ToolResult
 from pydantic import BaseModel, Field
 
-
-
 class WebFetchParams(BaseModel):
-    url: str = Field(..., description = 'URL to fetch (must be http://)')
+    url: str = Field(..., description = "URL to fetch (must be http:// or https://)")
     timeout: str = Field(
         30,
         ge = 5,
@@ -34,6 +32,7 @@ class WebFecthTool(Tool):
             ) as client:
                 response = await client.get(params.url)
                 response.raise_for_status()
+                text = response.text
         
         except httpx.HTTPStatusError as e:
             return ToolResult.error_result(
