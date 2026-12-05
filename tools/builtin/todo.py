@@ -1,3 +1,5 @@
+import uuid
+from config.config import Config
 from tools.base import Tool, ToolKind, ToolInvocation, ToolResult
 from pydantic import BaseModel, Field
 
@@ -17,7 +19,6 @@ class TodosTool(Tool):
         super().__init__(config)
         self._todos: dict[str, str] = {}
 
-
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = TodosParams(**invocation.params)
 
@@ -27,7 +28,9 @@ class TodosTool(Tool):
             todo_id = str(uuid.uuid4()[:8])
             self._todos[todo_id] = params.content 
 
-            return ToolResult.sucess_result(f"Added todo [{todo_id}]: {params.content}")
+            return ToolResult.sucess_result(
+                f"Added todo [{todo_id}]: {params.content}"
+            )
 
         elif params.action.lower() == 'complete':
             if not params.id:
