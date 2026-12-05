@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
-from utils import resolve_path, is_binary_file, count_tokens, truncate_text
-from base import ToolKind, ToolResult, ToolInvocation
+from tools.base import Tool, ToolKind, ToolResult, ToolInvocation
+from utils.paths import resolve_path, is_binary_file
+from utils.text import count_tokens, truncate_text
 
 class ReadFileParams(BaseModel):
 
@@ -52,16 +53,19 @@ class ReadFileTool(Tool):
         if file_size > self.MAX_FILE_SIZE:
             return ToolResult.error_result(
                 f"File too large ({file_size / (1024*1024):.1f}MB)."
+                f"Maximum is {self.MAX_FILE_SIZE / (1024*1024):.0f} MB."
             )
 
         if is_binary_file(path):
             file_size_mb = file_size / (1024*1024)
-            size_str = f"{file_size_mb:.2f}MB" if file_size_mb >=1 else f"{file_size} bytes"
+            size_str = (
+                f"{file_size_mb:.2f}MB" if file_size_mb >=1 else f"{file_size} bytes"
+            )
 
             return ToolResult.error_result(
-                    f"Cannot read binary file: {path.name} ({size_str})"
-                    f"This tool only reads text files "
-                )
+                f"Cannot read binary file: {path.name} ({size_str})"
+                f"This tool only reads text files."
+            )
 
         try:
             try:
@@ -70,7 +74,6 @@ class ReadFileTool(Tool):
             except UnicodeDecodeError:
                 content = path.read_text(encoding='latin-1')
 
-            #for specific requirements
             lines = content.splitlines()
             total_lines = len(lines)
 
@@ -89,21 +92,22 @@ class ReadFileTool(Tool):
             else:
                 end_idx = total_lines
 
-            selection_lines = lines(start_idx: end_idx)
-
+            selection_lines = lines[start_idx: end_idx]
             formatted_lines = []
 
             for i, line in enumerate(selection_lines, start = start_idx +1):
                 formatted_lines.append(f"{i:6}|{line}")
 
             output = "\n".join(formatted_lines)
-            token_count = count_tokens(output, )
+            token_count = count_tokens(output)
+
+            truncated = False
 
             if token_count > self.MAX_OUTPUT_TOKENS:
                 output = truncate_text(
                     output,
                     self.MAX_OUTPUT_TOKENS,
-                    suffix =f"\n... [truncatedm] {total_lines} total"
+                    suffix =f"\n... [truncated {total_lines} total lines]",
                 )
 
                 truncated = True
