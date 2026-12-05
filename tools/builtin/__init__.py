@@ -38,7 +38,7 @@ def get_all_builtin_tools() -> list[type]:
         WebSearchTool,
         WebFecthTool, 
         TodosTool,
-        MemoryTool
+        MemoryTool,
     ]
 
 

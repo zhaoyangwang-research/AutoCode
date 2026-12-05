@@ -1,6 +1,14 @@
-from tools.base import Tool, ToolInvocation, ToolKind, ToolResult
+from tools.base import (
+    FileDiff,
+    Tool, 
+    ToolInvocation,
+    ToolConfirmation,
+    ToolKind, 
+    ToolResult,
+)
 from pydantic import BaseModel, Field
-from utils.paths import resolve_path
+from utils.paths import resolve_path, ensure_parent_directory
+from pathlib import Path
 
 class EditParams(BaseModel):
     path: str = Field(
@@ -33,6 +41,52 @@ class EditTool(Tool):
     kind = ToolKind.WRITE
     schema = EditParams
 
+    async def get_confirmation(
+            self,
+            invocation: ToolInvocation
+        ) -> ToolConfirmation | None:
+
+        params = EditParams(**invocation.params)
+        path = resolve_path(invocation.cwd, params.path)
+
+        is_new_file = not path.exists()
+
+        if is_new_file:
+            diff = FileDiff(
+                path = path,
+                old_content="",
+                new_content=params.new_string,
+                is_new_file=True,
+            )
+
+            return ToolConfirmation(
+                tool_name=self.name,
+                params=invocation.params,
+                description=f"Create new file: {path}",
+                diff = diff,
+                affected_paths=[path],
+            )
+
+        old_content = path.read_text(encoding="utf-8")
+        if params.replace_all:
+            new_content = old_content.replace(params.old_string, params.new_string)
+        else:
+            new_content = old_content.replace(params.old_string, params.new_string, 1)
+
+        diff = FileDiff(
+            path = path,
+            old_content=old_content,
+            new_content=new_content,
+        )
+
+        return ToolConfirmation(
+            tool_name=self.name,
+            params=invocation.params,
+            description=f"Edit file: {path}",
+            diff = diff,
+            affected_paths=[path],
+        )
+
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = EditParams(**invocation.params)
         path = resolve_path(invocation.cwd, params.path)
@@ -44,13 +98,12 @@ class EditTool(Tool):
                 )
 
             ensure_parent_directory(path)
-
             path.write_text(params.new_string, encoding='utf-8')
 
             line_count = len(params.new_string.splitlines())
 
             return ToolResult.success_result(
-                f'Created {path} {line_count} lines',
+                f"Created {path} {line_count} lines",
                 diff = FileDiff(
                     path = path,
                     old_content="",
@@ -68,7 +121,7 @@ class EditTool(Tool):
 
         if not params.old_string:
             return ToolResult.error_result(
-                'old_string is empty but file exists. Provide old_string to edit, or use write_file to overwrite'
+                'old_string is empty but file exists. Provide old_string to edit, or use write_file to overwrite.'
             )
 
         occurence_count = old_content.count(params.old_string)
@@ -95,11 +148,12 @@ class EditTool(Tool):
             replace_count = 1
 
         if new_content == old_content:
-            return ToolResult.error_result("No change made - old_string equals new_string")
+            return ToolResult.error_result(
+                "No change made - old_string equals new_string"
+            )
         
         try: 
             path.write_text(new_content, encoding='utf-8')
-
         except IOError as e:
             return ToolResult.error_result(f"failed to write file:{e}")
 
@@ -111,7 +165,7 @@ class EditTool(Tool):
 
         if line_diff > 0:
             diff_msg = f" (+{line_diff} lines)"
-        elif line_diff <0:
+        elif line_diff < 0:
             diff_msg = f" ({line_diff} lines)"
         
         return ToolResult.success_result(
@@ -122,9 +176,9 @@ class EditTool(Tool):
                 new_content=new_content
             ),
             metadata = {
-               'path': str(path),
-               'replace_count': replace_count, 
-               'line_diff': line_diff,
+               "path": str(path),
+               "replace_count": replace_count, 
+               "line_diff": line_diff,
             }
         )
         
@@ -137,9 +191,9 @@ class EditTool(Tool):
             first_term = search_terms[0]
             for i, line in enumerate(lines, 1):
                 if first_term in line:
-                    partial_matches.append((i, line.strip()[:80]))
+                    partial_matches.append((i, line.strip()[:50]))
 
-                    if len(partial_matches) >=3:
+                    if len(partial_matches) >=5:
                         break
 
         error_msg = f"old_string not found in {path}."
@@ -150,7 +204,7 @@ class EditTool(Tool):
                 error_msg += f"\n Line {line_num}: {line_preview}"
 
             error_msg += (
-                "\N\N Make sure old_string matches exactly (including whitespace and indentation)."
+                "\n\n Make sure old_string matches exactly (including whitespace and indentation)."
             )
 
         else:
