@@ -9,7 +9,6 @@ class ListDirParams(BaseModel):
         description = 'Whether to include hidden files and directories (default: fasel)')
 
 
-
 class ListDirTool(Tool):
     name = 'list_dir'
     description = 'List contents of a directory'
