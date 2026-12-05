@@ -1,9 +1,5 @@
-import re
 from tools.base import Tool, ToolKind, ToolInvocation, ToolResult
 from pydantic import BaseModel, Field
-import os
-from utils.paths import resolve_path, is_binary_file
-from pathlib import Path
 from ddgs import DDGS
 
 class WebSearchParams(BaseModel):
@@ -30,8 +26,8 @@ class WebSearchTool(Tool):
                 region='us-en', 
                 safesearch='off', 
                 timelimit='y',
-                  page=1, 
-                  backend="auto",
+                page=1, 
+                backend="auto",
             )
 
         except Exception as e:
@@ -40,7 +36,7 @@ class WebSearchTool(Tool):
         if not results:
             return ToolResult.success_result(
                 f'No results found for: {params.query}',
-                metadata={"results": len(results),
+                metadata={"results": 0,
             }, 
         )
 
@@ -48,7 +44,7 @@ class WebSearchTool(Tool):
 
         for i, result in enumerate(results, start=1):
             output_lines.append(f"{i}. Title: {result['title']}")
-            output_lines.append(F" URL: {result['title']}")
+            output_lines.append(F" URL: {result['href']}")
 
             if result.get("body"):
                 output_lines.append(f"Snippet: {result['body']}")
@@ -58,7 +54,7 @@ class WebSearchTool(Tool):
         return ToolResult.success_result(
             "\n".join(output_lines),
             metadata={
-            "results": len(results),
+                "results": len(results),
             }, 
         )
 
