@@ -1,7 +1,7 @@
-from pydantic import BaseModel, Field
-from utils import resolve_path, is_binary_file, count_tokens, truncate_text
-from base import ToolKind, ToolResult, ToolInvocation
-
+from typing import Any
+from config.config import Config
+from tools.base import Tool, ToolKind, ToolResult, ToolInvocation
+from tools.mcp.client import MCPClient,MCPToolInfo
 
 class MCPTool(Tool):
 
@@ -21,7 +21,7 @@ class MCPTool(Tool):
     @property
     def schema(self) -> dict[str, Any]:
         input_schema = self._tool_info.input_schema or {}
-        self._schema = {
+        return {
             'type': 'object',
             'properties': input_schema.get('properties', {}),
             'required': input_schema.get('required', []), 

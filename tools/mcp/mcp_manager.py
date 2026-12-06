@@ -1,12 +1,14 @@
+import asyncio
+from typing import Any
 from config.config import Config
-
-from tools.mcp.client import MCPClient
-
+from tools.mcp.client import MCPClient, MCPServerStatus
+from tools.mcp.mcp_tool import MCPTool
+from tools.registry import ToolRegistry
 
 class MCPManager:
     def __init__(self, config: Config):
         self.config = config
-        self.client:  dict[str, MCPClient] = {}
+        self._clients:  dict[str, MCPClient] = {}
         self._initialized = False
 
     async def initialize(self) -> None:
@@ -32,11 +34,11 @@ class MCPManager:
             asyncio.wait_for(
                 client.connect(),
                 timeout=client.config.startup_timeout_sec,
-                                   )
+            )
             for name, client in self._clients.items()
         ]
 
-        await asyncio.gather(*connection_tasks, return_exception=True)
+        await asyncio.gather(*connection_tasks, return_exceptions=True)
 
         self._initialized = True
 
@@ -44,7 +46,7 @@ class MCPManager:
         count = 0 
 
         for client in self._client.values():
-            if client.status != MCPServeStatus.CONNECTED:
+            if client.status != MCPServerStatus.CONNECTED:
                 continue 
 
             for tool_info in client.tools:
@@ -70,7 +72,7 @@ class MCPManager:
         servers = []
         for name, client in self._clients.items():
             sever_info = {
-                'name': name. 
+                'name': name, 
                 'status': client.status.value,
                 'tools': len(client.tools), 
             }

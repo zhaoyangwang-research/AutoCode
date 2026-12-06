@@ -1,18 +1,18 @@
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from config.config import MCPServeConfig
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport, SSETransport
 import os
-
+from typing import Any
 
 
 class MCPServerStatus(str, Enum):
-    DISCOUNTED = 'disconnected'
+    DISCONNECTED = 'disconnected'
     CONNECTING = 'connecting'
     CONNECTED = 'connected'
     ERROR = 'error'
-
 
 @dataclass
 class MCPToolInfo:
@@ -31,16 +31,14 @@ class MCPClient:
         self.name = name
         self.config = config 
         self.cwd = cwd
-        self.status = MCPServeConfig.DISCONNECTED
+        self.status = MCPServerStatus.DISCONNECTED
         self._client: Client | None = None
-
 
         self._tools: dict[str, MCPToolInfo] = dict()
 
     @property 
     def tools(self) -> list[MCPToolInfo]:
         return list[self._tools.values()]
-
 
     def _create_transport(self) -> StdioTransport | SSETransport:
         if self.config.command:
@@ -59,7 +57,7 @@ class MCPClient:
 
 
     async def connect(self) -> None:
-        if self.status == MCPServeConfig.CONNECTED:
+        if self.status == MCPServerStatus.CONNECTED:
             return
 
         self.status = MCPServerStatus.CONNECTING
