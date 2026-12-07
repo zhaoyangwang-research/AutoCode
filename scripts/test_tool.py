@@ -15,9 +15,13 @@ def main();
     log_data = {
         "time_step": datetime.now().isoformat(),
         "error": error,
+        "cwd": cwd,
+        "tool_name": tool_name,
+        "user_message": user_message,
+        "error": error,
     }
 
-    log_path = os.path.expanduser("/desktop/ai-agent/hook")
+    log_path = os.path.expanduser("/desktop/ai-agent/hook.log")
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
     with open(log_path, "a") as f:
         f.write(f"[HOOK] {json.dumps(log_data)}\n")

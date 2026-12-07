@@ -26,14 +26,50 @@ class ApprovalContext:
 
 Dangerous_patterns = [
         #File system destruction
-        r"rm\s+(-rf? | --recursive)\s+[/~]"
+        r"rm\s+(-rf? | --recursive)\s+[/~]",
+        r"rm\s+-rf?\s+\*",
+        r"rmdir\s+[/~]",
+        # Disk operations
+        r"dd\s+if=",
+        r"mkfs",
+        r"fdisk",
+        r"parted",
+        # System control
+        r"shutdown",
+        r"reboot",
+        r"halt",
+        r"poweroff",
+        r"init\s+[06]",
+        # Permission changes on root
+        r"chmod\s+(-R\s+)?777\s+[/~]",
+        r"chown\s+-R\s+.*\s+[/~]",
+        # Network exposure
+        r"nc\s+-l",
+        r"netcat\s+-l",
+        # Code execution from network
+        r"curl\s+.*\|\s*(bash|sh)",
+        r"wget\s+.*\|\s*(bash|sh)",
+        # Fork bomb
+        r":\(\)\s*\{\s*:\|:&\s*\}\s*;",
     ]
 
 Safe_patterns = [
         #Information commands
-        r"(find|locate|which|whereis|file|stat)(\s|$S)"
-    ]
-
+        r"^(ls|dir|pwd|cd|echo|cat|head|tail|less|more|wc)(\s|$)",
+        r"^(find|locate|which|whereis|file|stat)(\s|$)",
+        # Development tools (read-only)
+        r"^git\s+(status|log|diff|show|branch|remote|tag)(\s|$)",
+        r"^(npm|yarn|pnpm)\s+(list|ls|outdated)(\s|$)",
+        r"^pip\s+(list|show|freeze)(\s|$)",
+        r"^cargo\s+(tree|search)(\s|$)",
+        # Text processing (usually safe)
+        r"^(grep|awk|sed|cut|sort|uniq|tr|diff|comm)(\s|$)",
+        # System info
+        r"^(date|cal|uptime|whoami|id|groups|hostname|uname)(\s|$)",
+        r"^(env|printenv|set)$",
+        # Process info
+        r"^(ps|top|htop|pgrep)(\s|$)",
+]
 
 def is_dangerous_command(command: str) -> bool:
     for pattern in Dangerous_patterns:
@@ -55,8 +91,8 @@ class ApprovalManager:
         self,
         approval_policy: ApprovalPolicy,
         cwd: Path,
-        confirmaton_callback: callable[[ToolConfirmation], bool] | None = None],           
-    ):
+        confirmaton_callback: callable[[ToolConfirmation], bool] | None = None,           
+    ) -> None:
         self.approval_policy = approval_policy
         self.cwd = cwd 
         self.confirmaton_callback = confirmaton_callback
@@ -93,14 +129,12 @@ class ApprovalManager:
         if not context.is_mutating:
             return ApprovalDecision.APPROVED
 
-        if context.command:(
+        if context.command:
             decision = self._assess_command_safety(context.command)
             if decision != ApprovalDecision.NEEDS_CONFIMRATION:
                 return decision
 
-            self._assess_command_safety()
-
-        for path in context_affected_paths:
+        for path in context.affected_paths:
             path_decision = ApprovalDecision.NEEDS_CONFIMRATION
             if path.is_relative_to(self.cwd):
                 path_decision = ApprovalDecision.APPROVED
@@ -108,7 +142,7 @@ class ApprovalManager:
                 return path_decision
 
         if context.is_dangerous:
-            if self.approval_policy == Approval.YOLO:
+            if self.approval_policy == ApprovalPolicy.YOLO:
                 return ApprovalDecision.APPRROVED
             return ApprovalDecision.NEEDS_CONFIMRATION
 
