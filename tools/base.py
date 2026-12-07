@@ -1,10 +1,12 @@
+from __future__ import annotations
 import abc
 from pydantic import BaseModel, ValidationError
+from pathlib import Path
 from enum import Enum
 from typing import Any
 from dataclasses import dataclass, field
 from pydantic.json_schema import model_json_schema
-
+from config.config import Config
 
 class ToolKind(str, Enum):
     READ = "read"
@@ -41,29 +43,11 @@ class FileDiff:
         diff = difflib.unified_diff(
             old_lines,
             new_lines,
-            fromfile= old_name,
+            fromfile=old_name,
             tofile=new_name,
         )
 
         return "".join(diff)
-
-@dataclass
-class ToolInvocation:
-    params: dict[str, Any]
-    cwd: Path
-
-@dataclass
-class ToolConfirmation:
-    tool_name: str
-    params: dict[str, Any]
-    description: str
-
-    diff: FileDiff | None = None 
-    affected_paths: list[Path] = field(default_factory=list)
-    command: str | None = None
-    command: str | None = None
-    is_dangerous: bool = False
-
 
 @dataclass
 class ToolResult:
@@ -74,25 +58,27 @@ class ToolResult:
 
     truncated: bool = False
     diff: FileDiff | None = None
-
+    exit_code:  int | None = None
 
     @classmethod
     def error_result(
         cls,
         error: str,
-        output: str = ""
+        output: str = "",
+        **kwargs: Any
     ):
         return cls(
             success = False,
             output = output, 
-            error = error 
+            error = error,
+            **kwargs,
         )
 
     @classmethod
     def sucess_result(
         cls,
         output: str,
-        **kwargs; Any
+        **kwargs: Any
     ):
         return cls(
             success = True,
@@ -108,6 +94,22 @@ class ToolResult:
 
         return f"Error: {self.error}\n\nOutput:\n{self.output}"
 
+@dataclass
+class ToolInvocation:
+    params: dict[str, Any]
+    cwd: Path
+
+@dataclass
+class ToolConfirmation:
+    tool_name: str
+    params: dict[str, Any]
+    description: str
+
+    diff: FileDiff | None = None 
+    affected_paths: list[Path] = field(default_factory=list)
+    command: str | None = None
+    is_dangerous: bool = False
+
 
 class Tool(abc.ABC):
     name: str = "base_tool"
@@ -122,7 +124,7 @@ class Tool(abc.ABC):
         raise NotImplementedError("Tool must define schema property or class atttribute ")
 
     @abc.abstractmethod
-    async  def execute(self, invocation: ToolInocation) -> ToolResult:
+    async def execute(self, invocation: ToolInvocation) -> ToolResult:
         pass
 
     def validate_params(self, params: dict[str, Any]) -> list[str]:
@@ -130,12 +132,12 @@ class Tool(abc.ABC):
         if isinstance(schema, type) and issubclass(schema, BaseModel):
 
             try:
-                BaseModel(**params)
+                schema(**params)
 
             except ValidationError as e:
                 errors = []
                 for error in e.errors():
-                    field = ".".join(str[x] for x i error.get("loc", []))
+                    field = ".".join(str[x] for x in error.get("loc", []))
                     msg = error.get("msg", "Validaton error")
                     errors.append(f"Parameter '{field}': {msg}")
                 return errors
@@ -145,7 +147,6 @@ class Tool(abc.ABC):
 
         return []
 
-#might change states so it triggers confirmation
     def is_mutation(self, params: dict[str, Any]) -> bool:
         return self.kind in {
             ToolKind.WRITE,
@@ -154,7 +155,9 @@ class Tool(abc.ABC):
             ToolKind.MEMORY, 
         }
 
-    async def get_confirmation(self, invocation: ToolInvocation) -> ToolInvocation | None:
+    async def get_confirmation(
+        self, invocation: ToolInvocation
+    ) -> ToolConfirmation | None:
         if not self.is_mutating(invocation.params):
             return None
 
