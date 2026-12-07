@@ -57,7 +57,7 @@ class ToolRegistry:
             tools.append(tool)
 
         for mcp_tool in self._mcp_tools.values():
-            tools.append(tool)
+            tools.append(mcp_tool)
 
         if self.config.allowed_tools:
             allowed_set = set(self.config.allowed_tools)
@@ -72,9 +72,9 @@ class ToolRegistry:
             self, 
             name: str, 
             params: dict[str, Any], 
-            cwd: Path | None,
+            cwd: Path,
             hook_system: HookSystem,
-            approval_manger: ApprovalManager | None = None,
+            approval_manager: ApprovalManager | None = None,
     ) -> ToolResult:
         tool = self.get(name)
         if tool is None:
@@ -107,11 +107,10 @@ class ToolRegistry:
             cwd = cwd,
         )
 
-# check for different tools for built-in tools and give confirmation in tools.  
-        if approval_manger:
+        if approval_manager:
             confirmation = await tool.get_confirmation()
             if confirmation:
-                context = approval_manger(
+                context = approval_manager(
                     tool_name = name,
                     params = params,
                     is_mutating=tool.is_mutating(params),
@@ -121,17 +120,17 @@ class ToolRegistry:
                 )
 
                 decision = await approval_manager.check_approval(context)
-                if decision == ApproalDecision.REJECTED:
+                if decision == ApprovalDecision.REJECTED:
                     result = ToolResult.error_result("Operation rejected by safety polict")
                     await hook_system.trigger_after_tool(name, params, result)
                     return result
                 
-                elif decision == ApprovlDecision.NEEDS_CONFIRMATION:
-                    approved = await approval_manger.request_confirmation()
+                elif decision == ApprovalDecision.NEEDS_CONFIRMATION:
+                    approved = approval_manager.request_confirmation(confirmation)
                     if not approved:
                         result = ToolResult.error_result("User rejected the Operation")
-                    await hook_system.trigger_after_tool(name, params, result)
-                    return result 
+                        await hook_system.trigger_after_tool(name, params, result)
+                        return result 
 
 
         try:
@@ -157,7 +156,7 @@ def create_default_registry(config: Config) -> ToolRegistry:
         registry.register(tool_class(config))
 
     for subagent_def in get_default_subagent_definitions():
-        registry.register(SubagentTool(config,subagent_def ))
+        registry.register(SubagentTool(config,subagent_def))
 
     return registry
 

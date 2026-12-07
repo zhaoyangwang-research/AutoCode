@@ -31,7 +31,7 @@ class SubagentTool(Tool):
 
     @property 
     def name(self) -> str:
-        return f"subagent_{self.definition.description}"
+        return f"subagent_{self.definition.name}"
 
     @property 
     def description(self) -> str:
@@ -81,7 +81,9 @@ class SubagentTool(Tool):
         try:
             async with Agent(subagent_config) as agent:
 
-                deadline = asyncio.get_event_loop().time + self.definition.timeout_seconds
+                deadline = (
+                    asyncio.get_event_loop().time + self.definition.timeout_seconds
+                )
                 async for event in agent.run(prompt):
                     if asyncio.get_event_loop().time() > deadline:
                         terminate_response = "timeout"
@@ -121,9 +123,9 @@ class SubagentTool(Tool):
 
         return ToolResult.success_result(result)
 
-CODE_INVESTIGATOR = SubagentDefinition(
+CODEBASE_INVESTIGATOR = SubagentDefinition(
     name = "codebase_investigator",
-    desciption="Investigates the codebase to answer questions about code structure"
+    desciption="Investigates the codebase to answer questions about code structure",
     goal_prompt=""" You are a codebase investigation specialist.
 Your job is to explore and understand code to answer questions.
 Use read_file, grep, and list_dir to investigate.
@@ -133,9 +135,9 @@ DO NOT modify any files.""",
 )
         
 
-CODE_REVIWER = SubagentDefinition(
+CODE_REVIEWER = SubagentDefinition(
     name = "code_reviewer",
-    desciption="Reviews code changes and provides feedback on quality, and  bugs "
+    desciption="Reviews code changes and provides feedback on quality, and  bugs ", 
     goal_prompt=""" You are a code review specialist,
 Your job is to review code and provide constructive feedback,
 Look for bugs, code smells, security issues, and improvement opportunities.
@@ -148,8 +150,11 @@ DO NOT modify any files.""",
 
 
 
-
-        
+def get_default_subagent_definitions() -> list[SubagentDefinition]:
+    return [
+        CODEBASE_INVESTIGATOR,
+        CODE_REVIEWER,
+    ]        
 
 
 
