@@ -1,7 +1,12 @@
-from config.config import Config
+from config.config import Config, HookConfig, HookTrigger
 import asyncio
 import json
 import os
+import signal 
+import sys
+import tempfile
+from typing import Any
+from tools.base import ToolResult
 
 
 class HookSystem:
@@ -46,7 +51,7 @@ class HookSystem:
             )
 
         try:
-            stdout_data, stderr_data = await asyncio.wait_for(
+            await asyncio.wait_for(
                 process.communicate(),
                 timeout=timeout,
             )
@@ -63,7 +68,7 @@ class HookSystem:
             tool_name: str | None = None,
             user_message: str | None = None,
             error: Exception | None = None,
-            ) -> dict[str, str]:
+        ) -> dict[str, str]:
 
         env = os.environ.copy()
         env['AI_AGENT_TRIGGER'] = trigger.value
@@ -106,7 +111,6 @@ class HookSystem:
     
         env = self._build_env(HookTrigger.Before_Tool, tool_name = tool_name)
         env["AI_AGENT_TOOL_PARAMS"] = json.dumps(tool_params)
-        env["AI_AGENT_TOOL_RESULT"] = tool.result.to_model_output()
 
  
         for hook in self.hooks:
@@ -121,7 +125,7 @@ class HookSystem:
         ) -> None:
     
         env = self._build_env(HookTrigger.After_Tool,  tool_name = tool_name)
-        env["AI_AGENT_TOOL_PARAMS"] = tool_params
+        env["AI_AGENT_TOOL_PARAMS"] = json.dumps(tool_params)
         env["AI_AGENT_TOOL_RESULT"] = tool_result.to_model_output()
 
 

@@ -3,7 +3,6 @@ import platform
 from config.config import Config
 from tools.base import Tool
 
-
 def get_system_prompt(
     config: Config,
     user_memory: str | None = None,
