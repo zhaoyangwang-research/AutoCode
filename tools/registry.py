@@ -2,9 +2,11 @@ from tools.base import Tool, ToolInvocation, ToolResult
 import logging 
 from pathlib import Path
 from typing import Any
+from config.config import Config
+from hooks.hook_system import HookSystem
+from safety.safety import ApprovalContext, ApprovalManager, ApprovalDecision
 from tools.builtin import ReadFileTool, get_all_builtin_tools
-
-
+from tools.subagents import SubagentTool, get_default_subagent_definitions
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +28,7 @@ class ToolRegistry:
         self._tools[tool.name] = tool
         logger.debug(f"Registered tool: {tool.name}")
 
-    def register_mcp_tool(self, name: str, tool: Tool) -> None:
+    def register_mcp_tool(self, tool: Tool) -> None:
      
         self._mcp_tools[tool.name] = tool
         logger.debug(f"Registered MCP tool: {tool.name}")
@@ -154,7 +156,7 @@ def create_default_registry(config: Config) -> ToolRegistry:
     for tool_class in get_all_builtin_tools():
         registry.register(tool_class(config))
 
-    for subagent_def in get_default_subagent_definition():
+    for subagent_def in get_default_subagent_definitions():
         registry.register(SubagentTool(config,subagent_def ))
 
     return registry
