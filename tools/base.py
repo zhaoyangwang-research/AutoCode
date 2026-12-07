@@ -1,11 +1,14 @@
 from __future__ import annotations
+
 import abc
-from pydantic import BaseModel, ValidationError
-from pathlib import Path
-from enum import Enum
-from typing import Any
 from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
 from pydantic.json_schema import model_json_schema
+
 from config.config import Config
 
 class ToolKind(str, Enum):
@@ -23,8 +26,8 @@ class FileDiff:
     old_content: str
     new_content: str
 
-    is_new_file: bool=False
-    is_deletion: bool=True
+    is_new_file: bool = False
+    is_deletion: bool = False
 
     def to_diff(self) -> str:
         import difflib
@@ -32,13 +35,13 @@ class FileDiff:
         old_lines = self.old_content.splitlines(keepends=True)
         new_lines = self.new_content.splitlines(keepends=True)
 
-        if old_lines and not old_lines[-1].endswith('\n'):
+        if old_lines and not old_lines[-1].endswith("\n"):
             old_lines[-1] += '\n'
-        if new_lines and not new_lines[-1].endswith('\n'):
+        if new_lines and not new_lines[-1].endswith("\n"):
             new_lines[-1] += '\n'
 
         old_name = '/dev/null' if self.is_new_file else str(self.path)
-        new_name = '/deve/null' if self.is_deletion else str(self.path)
+        new_name = '/dev/null' if self.is_deletion else str(self.path)
 
         diff = difflib.unified_diff(
             old_lines,
@@ -58,15 +61,10 @@ class ToolResult:
 
     truncated: bool = False
     diff: FileDiff | None = None
-    exit_code:  int | None = None
+    exit_code: int | None = None
 
     @classmethod
-    def error_result(
-        cls,
-        error: str,
-        output: str = "",
-        **kwargs: Any
-    ):
+    def error_result(cls, error: str, output: str = "", **kwargs: Any) -> ToolResult:
         return cls(
             success = False,
             output = output, 
@@ -75,17 +73,18 @@ class ToolResult:
         )
 
     @classmethod
-    def sucess_result(
-        cls,
-        output: str,
-        **kwargs: Any
-    ):
+    def success_result(cls, output: str, **kwargs: Any) -> ToolResult:
         return cls(
             success = True,
             output = output, 
             error = None,
             **kwargs,
         )
+
+    @classmethod
+    def sucess_result(cls, output: str, **kwargs: Any) -> ToolResult:
+        """Backward-compatible spelling; prefer ``success_result``."""
+        return cls.success_result(output, **kwargs)
 
     @classmethod
     def to_model_output(self) -> str:
@@ -120,8 +119,8 @@ class Tool(abc.ABC):
         self.config = config
 
     @property
-    def schema(self) -> dict[str, Any] | type["BaseModel"]:
-        raise NotImplementedError("Tool must define schema property or class atttribute ")
+    def schema(self) -> dict[str, Any] | type[BaseModel]:
+        raise NotImplementedError("Tool must define a schema property or class attribute")
 
     @abc.abstractmethod
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
@@ -130,30 +129,31 @@ class Tool(abc.ABC):
     def validate_params(self, params: dict[str, Any]) -> list[str]:
         schema = self.schema
         if isinstance(schema, type) and issubclass(schema, BaseModel):
-
             try:
                 schema(**params)
-
             except ValidationError as e:
                 errors = []
                 for error in e.errors():
-                    field = ".".join(str[x] for x in error.get("loc", []))
-                    msg = error.get("msg", "Validaton error")
+                    field = ".".join(str(part) for part in error.get("loc", []))
+                    msg = error.get("msg", "Validation error")
                     errors.append(f"Parameter '{field}': {msg}")
                 return errors
-            
             except Exception as e:
                 return [str(e)]
 
         return []
 
-    def is_mutation(self, params: dict[str, Any]) -> bool:
+    def is_mutating(self, params: dict[str, Any]) -> bool:
         return self.kind in {
             ToolKind.WRITE,
             ToolKind.SHELL,
             ToolKind.NETWORK,
             ToolKind.MEMORY, 
         }
+
+    def is_mutation(self, params: dict[str, Any]) -> bool:
+        """Backward-compatible alias for ``is_mutating``."""
+        return self.is_mutating(params)
 
     async def get_confirmation(
         self, invocation: ToolInvocation
@@ -167,21 +167,17 @@ class Tool(abc.ABC):
             description=f"Execute {self.name}",
         ) 
 
-    #padynatic convert to Json openai tool request schema format
+    # Convert a Pydantic or dictionary schema to OpenAI tool format.
     def to_openai_schema(self) -> dict[str, Any]:
         schema = self.schema
 
         if isinstance(schema, type) and issubclass(schema, BaseModel):
-            json_schema = model_json_schema(schema, mode = "serialization")
+            json_schema = model_json_schema(schema, mode="serialization")
 
             return {
                 "name": self.name,
                 "description": self.description,
-                "parameters": {
-                    "type":"object",
-                    "properties": json_schema.get("properties", {}),
-                    "required": json_schema.get("required", []),
-                },
+                "parameters": json_schema,
             }
 
         if isinstance(schema, dict):
@@ -197,7 +193,7 @@ class Tool(abc.ABC):
 
             return result
 
-        raise ValidationError(f"Invalid schema type for tool {self.name}: {type(schema)}")
+        raise TypeError(f"Invalid schema type for tool {self.name}: {type(schema).__name__}")
 
     
         

@@ -1,26 +1,40 @@
-from importlib.util
-from config.config import Config
-from tools.registry import ToolRegistry
-from pathlib import Path
-from typing import Any
+from __future__ import annotations
+
+import importlib.util
+import inspect
+import logging
 import sys
+from typing import Any
+from pathlib import Path
+from types import ModuleType
+from config.config import Config
+from config.loader import get_config_dir
+from tools.base import Tool
+from tools.registry import ToolRegistry
+
+
+logger = logging.getLogger(__name__)
+
 
 class ToolDiscoveryManager:
-    def __init__(self, config: Config, registry: ToolRegistry):
+    def __init__(self, config: Config, registry: ToolRegistry) -> None:
         self.config = config
-        self.registry = registry 
+        self.registry = registry
 
-    def _load_tool_modules(self, file_path: Path) -> Any:
+    def _load_tool_module(self, file_path: Path) -> Any:
         module_name = f"discovered_tool_{file_path.stem}"
-        spec = importlib.util.spec_from_file_location(module_name)
+        spec = importlib.util.spec_from_file_location(module_name, file_path)
 
         if spec is None or spec.loader is None:
-            return ImportError(f"Could not load spec from {file_path}")
+            raise ImportError(f"Could not load a module spec from {file_path}")
 
         module = importlib.util.module_from_spec(spec)
         sys.modules[module_name] = module
-
-        spec.loader.exec_module(module)
+        try:
+            spec.loader.exec_module(module)
+        except Exception:
+            sys.modules.pop(module_name, None)
+            raise
 
         return module
 
@@ -29,35 +43,35 @@ class ToolDiscoveryManager:
 
         for name in dir(module):
             obj = getattr(module, name)
-            if inspect.isclass(obj) and issubclass(obj, Tool) and obj is not Tool and obj.__module__ == module.__name__:
+            if (
+                inspect.isclass(obj)
+                and issubclass(obj, Tool)
+                and obj is not Tool
+                and obj.__module__ == module.__name__
+            ): 
                 tools.append(obj)
-
         return tools
- 
-    def discover_from_directory(self, directory: Path) -> None:
-        tool_dir = directory / '.ai-agent' / 'tools'
 
-        if not tool_dir.exists() or not tool_dir.is_dir():
+    def discover_from_directory(self, directory: Path) -> None:
+        tool_dir = directory / ".ai-agent" / "tools"
+        if not tool_dir.is_dir() or not tool_dir.is_dir():
             return
 
-        try:
-            for py_file in tool_dir.goal('*.py'):
-                if py_file.name.startwith('__'):
+        for py_file in sorted(tool_dir.glob("*.py")):
+            try:
+                if py_file.name.startswith("__"):
                     continue
-
-                module = self._load_tool_modules(py_file)
-                tool_classes = self._find_tool_classes(module)
-
-                if not tool_classes:
-                    continue 
-
-                for tool_class in tool_classes:
-                    tool = tool_class(self.config)
-                    self.registry.register(tool)
-        except Exception:
-            continue 
-
+                module = self._load_tool_module(py_file)
+                for tool_class in self._find_tool_classes(module):
+                    self.registry.register(tool_class(self.config))
+            except Exception:
+                logger.exception("Failed to load custom tools from %s", py_file)
 
     def discover_all(self) -> None:
-        self.discover_from_directory(self.config.cwd)
-        self.discover_from_directory(get_config_dir())
+        directories = [self.config.cwd, get_config_dir()]
+        seen: set[Path] = set()
+        for directory in directories:
+            if directory in seen:
+                continue
+            seen.add(directory)
+            self.discover_from_directory(directory)

@@ -1,12 +1,13 @@
 from pathlib import Path
 from typing import Any
 
-from platformdirs import user_config_dir
+from platformdirs import user_config_dir, user_data_dir
+from tomli import TOMLDecodeError
 import tomli
 
 from config.config import Config
-from utils import ConfigError
-import logging 
+from utils.errors import ConfigError
+import logging
 
 
 logger = logging.getLogger(__name__)
@@ -30,10 +31,10 @@ def _parse_toml(path: Path):
             return tomli.load(f)
         
     except TOMLDecodeError as e:
-        raise ConfigError("Invalid TOMLin {path}: {e}", config_file=str(path)) from e
+        raise ConfigError(f"Invalid TOML in {path}: {e}", config_file=str(path)) from e
     
-    except (OSError, IOError) as e:
-        raise ConfigError("Failed to read config file {path}: {e}", config_file=str(path) from e)
+    except OSError as e:
+        raise ConfigError(f"Failed to read config file {path}: {e}", config_file=str(path)) from e
 
 
 def _get_project_config(cwd: Path) -> Path | None:
