@@ -1,22 +1,37 @@
 import asyncio
 from typing import Any, AsyncGenerator
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, APIConnectionError, APIError, RateLimitError
 
-from client.response import StreamEvent, EventType, TextDelta, TokenUsage
+from client.response import (
+    StreamEventType,
+    StreamEvent,
+    EventType, 
+    TextDelta, 
+    TokenUsage,
+    ToolCall,
+    ToolCallDelta,
+    parse_tool_call_arguments,
+)
 from config.config import Config
 
 class LLMClient:
-    def __init__(self) -> None:
+    def __init__(self, config: Config) -> None:
         self._client: AsyncOpenAI | None = None
         self._max_retries = 3
+        self.config = config
 
     def get_client(self) -> AsyncOpenAI:
         if self._client is None:
             self._client = AsyncOpenAI(
-                api_key = self.config.api_key",
-                base_url= self.config.base_url",
+                api_key = self.config.api_key,
+                base_url= self.config.base_url,
             )
         return self._client
+
+    async def close(self) -> None:
+        if self._client:
+            await self._client.close()
+            self._client = None
 
     def _build_tools(self, tools: list[dict[str, Any]]):
         return [
@@ -47,7 +62,7 @@ class LLMClient:
             client = self.get_client()
             
             kwargs = {
-                "model": "nvidia/nemotron-3.5-lightning:free",
+                "model": self.config.model_name,
                 "messages": messages,
                 "stream": stream,
             }
@@ -65,6 +80,16 @@ class LLMClient:
                         event = await self._non_stream_response(client, kwargs)
                         yield event 
                     return   
+
+                except APIConnectionError as e:
+                    if attempt < self._max_retries:
+                        wait_time = 2**attempt
+                        await asyncio.sleep(wait_time)
+                    else:
+                        yield StreamEvent(
+                            type = StreamEventType.ERROR,
+                            error = f"Connection error: {e}"
+                        )
                 
                 except RateLimitError as e:
                     if attempt < self._max_retries:
@@ -72,7 +97,7 @@ class LLMClient:
                         await asyncio.sleep(wait_time)
                     else:
                         yield StreamEvent(
-                            type=EventType.ERROR,
+                            type=StreamEventType.ERROR,
                             error=f"Rate limit exceeded after {self._max_retries} retries: {str(e)}"
                         )
                         return
@@ -90,7 +115,7 @@ class LLMClient:
               self, 
               client: AsyncOpenAI, 
               kwargs: dict[str, Any]
-              )-> AsyncGenerator[StreamEvent, None]:
+        )-> AsyncGenerator[StreamEvent, None]:
         
         response = await client.chat.completions.create(**kwargs)
 
@@ -116,7 +141,7 @@ class LLMClient:
 
             if delta.content:
                 yield StreamEvent(
-                    type=EventType.TEXT_DELTA,
+                    type=StreamEventType.TEXT_DELTA,
                     text_delta=TextDelta(content=delta.content),
                     usage=usage)
             if delta.tool_calls:
@@ -151,23 +176,28 @@ class LLMClient:
                                         arguments_delta = tool_call_delta.function.arguments,    
                                     ),
                                 )
-            for idx, tc in tool_calls.items():
-                yield StreamEvent(
-                    type=StreamEventType.MESSAGE_COMPLETE,
-                    tool_call = ToolCall(
-                        call_id=tc['id'],
-                        name=tc['name'],
-                        arguments= parse_tool_call_arguments(tc["arguments"]), 
-                    ), 
-                )
-            
+        for idx, tc in tool_calls.items():
+            yield StreamEvent(
+                type=StreamEventType.TOOL_CALL_COMPLETE,
+                tool_call = ToolCall(
+                    call_id=tc['id'],
+                    name=tc['name'],
+                    arguments= parse_tool_call_arguments(tc["arguments"]), 
+                ), 
+            )
 
-            
+        yield StreamEvent(
+            type=StreamEventType.MESSAGE_COMPLETE,
+            finish_reason= finish_reason,
+            usage=usage, 
 
-            
-            
-    async def _non_stream_response(self, client: AsyncOpenAI, kwargs: dict[str, Any],
-                                   ):
+        )
+
+    async def _non_stream_response(
+            self, 
+            client: AsyncOpenAI, 
+            kwargs: dict[str, Any],
+    ) -> StreamEvent:
         response = await client.chat.completions.create(**kwargs)
         choice = response.choices[0]
         message = choice.message
@@ -177,6 +207,7 @@ class LLMClient:
         if message.content:
             text_delta = TextDelta(content=message.content)
 
+        tool_calls: list[ToolCall] = []
         if message.tool_calls:
             for tc in message.tool_calls:
                 tool_calls.append(
@@ -197,8 +228,9 @@ class LLMClient:
                 cached_tokens=response.usage.prompt_tokens_details.usage.cached_tokens,
             )
         return StreamEvent(
-                type=EventType.Message_COMPLETE,
+                type=EventType.MESSAGE_COMPLETE,
                 text_delta=text_delta,
                 finish_reason=choice.finish_reason,
+                usage=usage
         )
             
