@@ -8,7 +8,6 @@ class ChatCompactor:
     def __init__(self, client: LLMClient):
         self.client = client
 
-
     def _format_history_for_compaction(self, messages: list[dict[str, Any]]):
         output = ["Here is the coversation that needs to be continue: \n"]
         for msg in messages:
