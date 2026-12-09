@@ -1,7 +1,8 @@
 from client.llm_client import LLMClient
 from context.manager import ContextManager
-from client.response import StreamEventTyoe, TokenUsage
+from client.response import StreamEventType, TokenUsage
 from prompts.system import get_compression_prompt
+from typing import Any
 
 class ChatCompactor:
     def __init__(self, client: LLMClient):
@@ -9,7 +10,7 @@ class ChatCompactor:
 
 
     def _format_history_for_compaction(self, messages: list[dict[str, Any]]):
-
+        output = ["Here is the coversation that needs to be continue: \n"]
         for msg in messages:
             role = msg.get('role', "")
             content = msg.get('content', "")
@@ -20,7 +21,7 @@ class ChatCompactor:
             if role == "tool":
                 tool_id = msg.get("tool_call_id", "unknown")
 
-                truncated = content[:2000] if len(content) > 2000 else
+                truncated = content[:2000] if len(content) > 2000 else content
                 if len(content) > 2000:
                     truncated += '\n... [tool output truncated]'
 
@@ -59,7 +60,10 @@ class ChatCompactor:
 
             return "\n\n---\n\n".join(output)
             
-    async def compress(self, context_manager: ContextManager) -> tuple[str | None, TokenUsage | None]:
+    async def compress(
+            self, 
+            context_manager: ContextManager
+        ) -> tuple[str | None, TokenUsage | None]:
         messages = context_manager.get_messages()
 
         if len(messages) < 3:

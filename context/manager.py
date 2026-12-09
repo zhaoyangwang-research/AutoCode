@@ -37,19 +37,18 @@ class ContextManager:
     Prune_minimum_tokens = 20_000
 
     def __init__(
-            self, config: Config, 
+            self, 
+            config: Config, 
             user_memory: str | None,
             tools: list[Tool] | None
             ) -> None:
         self.system_prompt = get_system_prompt(config, user_memory)
-        self._model_name = "..."
+        self.config = config
+        self._model_name = self.config.model_name
 
         self._messages: list[MessageItem] = []
         self._latest_usage = TokenUsage()
         self.total_usage = TokenUsage()
-
-
-
 
     @property
     def message_count(self) -> int:
@@ -97,7 +96,6 @@ class ContextManager:
         self._messages.append(item)
 
         
-
     def get_messages(self) -> list[dict[str, Any]]:
         messages = []
         if self._system_prompt:

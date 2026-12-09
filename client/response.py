@@ -12,7 +12,7 @@ class TextDelta:
     
 
 
-class StreamEventTyoe(str, Enum):
+class StreamEventType(str, Enum):
     TEXT_DELTA = "text_delta"
     MESSAGE_COMPLETE = "message_complete"
     ERROR = "error"
