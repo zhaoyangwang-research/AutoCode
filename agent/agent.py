@@ -1,36 +1,34 @@
 from __future__ import annotations
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Awaitable, Callable
 from agent.events import AgentEvent, AgentEventType
+from agent.session import Session
+from client.response import TokenUsage, ToolCall, ToolResultMessage, StreamEventType
+from prompts.system import create_loop_breaker_prompt
+from tools.base import ToolConfirmation
+
 from client.llm_client import LLMClient
-from client.response import StreamEventType
 from context.manager import ContextManager
 from tools.registry import create_default_registry
 from config.config import Config
-from client.response import TokenUsage
 
 
 class Agent:
-    def __init__(self, config: Config):
-        self.client = LLMClient(config=config)
-        self.context_manager = ContextManager(config=config
-        self.tool_registry = create_default_registry()
-        self.session: Session | None = Session(self.config,
-        confirmation_call_back: (
-            Callable[[ToolConfirmaton], bool] | None
-        ) = None, 
-
+    def __init__(
+        self, 
+        config: Config,
+        confirmation_call_back: Callable[[ToolConfirmation], bool] | None = None,
     ):
         self.config = config
         self.session: Session | None = Session(self.config)
         self.session.approval_manager.confirmation_callback = confirmation_call_back
 
-
     async def run(self, message: str):
         await self.session.hook_system.trigger_before_agent(message)
         yield AgentEvent.agent_start(message)
-        # add user message to context
 
         self.session.context_manager.add_user_message(message)
+
+        final_response: str | None = None
 
         async for event in self._agentic_loop():
             yield event
@@ -51,7 +49,7 @@ class Agent:
 
             # check for context window
             if self.session.context_manager.needs_compression():
-                summary, usage = await self.session.chat_compactor.compression(
+                summary, usage = await self.session.chat_compactor.compress(
                     self.session.context_manager
                 )
 
@@ -61,16 +59,15 @@ class Agent:
                     self.session.context_manager.add_usage(usage)
                 
             tool_schemas = self.session.tool_registry.get_schemas()
-            tool_calls: list[TooCall] = []
+            tool_calls: list[ToolCall] = []
 
             usage: TokenUsage | None = None
 
             async for event in self.session.client.chat_completion(
-                self.context_manager.get_messages(),
+                self.session.context_manager.get_messages(),
                 tools = tool_schemas if tool_schemas else None,
-                stream = True, 
-                ):
-                    
+            ):
+
                 if event.type == StreamEventType.TEXT_DELTA:
                     if event.text_delta:
                         content = event.text_delta.content
@@ -90,19 +87,21 @@ class Agent:
                     
                 self.context_manager.add_assistant_message(
                     response_text or None,
-                    [
-                        {
-                            "id": tc.call_id,
-                            "type": "function",
-                            "function": {
-                                "name": tc.name,
-                                "arguments": str(tc.arguments),
-                            },
-                        }
-                        for tc in tool_calls
-                    ]
-                    if tool_calls
-                    else None
+                    (    
+                        [
+                            {
+                                "id": tc.call_id,
+                                "type": "function",
+                                "function": {
+                                    "name": tc.name,
+                                    "arguments": str(tc.arguments),
+                                },
+                            }
+                            for tc in tool_calls
+                        ]
+                        if tool_calls
+                        else None
+                    ),
                 )
 
                 if response_text:
@@ -172,7 +171,6 @@ class Agent:
                 if loop_detection_error:
                     loop_prompt = create_loop_breaker_prompt(loop_detection_error)
                     self.session.context_manager.add_user_message()
-                    continue
 
                 if usage:
                     self.session.context_manager.set_latest_usage(usage)
@@ -186,15 +184,16 @@ class Agent:
         await self.session.initialize()
         return self
 
-    async def __aexit__(self,
-                        exc_type,
-                        exc_val,
-                        exc_tb, 
+    async def __aexit__(
+        self,
+        exc_type,
+        exc_val,
+        exc_tb, 
     ) -> None:
         if self.session and self.session.client and self.session.mcp_manager:
             await self.session.client.close()
             await self.session.mcp_manager.shutdown()
-            self.session.client = None
+            self.session = None
 
 
                 
