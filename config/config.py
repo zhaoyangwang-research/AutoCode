@@ -1,6 +1,8 @@
 from __future__ import annotations
-from pydantic import BaseModel, Field
+from enum import Enum
+from pydantic import BaseModel, Field, model_validator
 import os
+from typing import Any
 from pathlib import Path
 
 class ModelConfig(BaseModel):
@@ -9,9 +11,13 @@ class ModelConfig(BaseModel):
     context_window: int = 256_000
 
 
+class ShellEnvironmentPolicy(BaseModel):
+    ignore_default_excludes: bool = False
+    exclue_patterns: list[str] = Field(default_factory=["*Key*", "*Token*", "*SECRET*"])
+    set_vars: dict[str, str] = Field(default_factory=dict)
 
 
-class MCPServeConfig(BaseModel):
+class MCPServerConfig(BaseModel):
     enabled: bool = True
     startup_timeout_sec: float = 10 
 
@@ -25,7 +31,7 @@ class MCPServeConfig(BaseModel):
     url: str | None = None
 
     @model_validator(mode='after')
-    def validate_transport(self) -> MCPServeConfig:
+    def validate_transport(self) -> MCPServerConfig:
         has_command = self.command is not None
         has_url = self.url is not None
 
@@ -45,10 +51,10 @@ class MCPServeConfig(BaseModel):
 class ApprovalPolicy(str, Enum):
     ON_REQUEST = "on-request"
     ON_FAILURE = "on-failure"
-    AUTO_EDIT = "auto-edut"
+    AUTO_EDIT = "auto-edit"
     AUTO = "auto"
     NEVER = "never"
-    YOLO = "tolo"
+    YOLO = "yolo"
 
 
 
@@ -77,10 +83,6 @@ class HookConfig(BaseModel):
         return self  
 
 
-class ShellEnvironmentPolicy(BaseModel):
-    ignore_default_excludes: bool = False
-    exclue_patterns: list[str] = Field(default_factory=["*Key*", "*Token*", "*SECRET*"])
-    set_vars: dict[str, str] = Field(default_factory=dict)
 
 
 class Config(BaseModel):
