@@ -5,7 +5,6 @@ from openai import AsyncOpenAI, APIConnectionError, APIError, RateLimitError
 from client.response import (
     StreamEventType,
     StreamEvent,
-    EventType, 
     TextDelta, 
     TokenUsage,
     ToolCall,
@@ -87,9 +86,10 @@ class LLMClient:
                         await asyncio.sleep(wait_time)
                     else:
                         yield StreamEvent(
-                            type = StreamEventType.ERROR,
-                            error = f"Connection error: {e}"
+                            type=StreamEventType.ERROR,
+                            error=f"Could not connect to the API after {self._max_retries} retries: {e}",
                         )
+                        return
                 
                 except RateLimitError as e:
                     if attempt < self._max_retries:
@@ -103,9 +103,18 @@ class LLMClient:
                         return
                     
                 except APIError as e:
+                    details = [f"API request failed: {e}"]
+                    status_code = getattr(e, "status_code", None)
+                    request_id = getattr(e, "request_id", None)
+
+                    if status_code is not None:
+                        details.append(f"HTTP status: {status_code}")
+                    if request_id:
+                        details.append(f"Request ID: {request_id}")
+
                     yield StreamEvent(
-                        type=EventType.ERROR,
-                        error=f"API error: {str(e)}"
+                        type=StreamEventType.ERROR,
+                        error="; ".join(details),
                     )
                     return 
                 
@@ -148,7 +157,7 @@ class LLMClient:
                 for tool_call_delta in delta.tool_calls:
                     idx = tool_call_delta.index
 
-                    if idx in tool_calls:
+                    if idx not in tool_calls:
                         tool_calls[idx] = {
                             'id': tool_call_delta.id or "",
                             'name': '',
@@ -169,7 +178,7 @@ class LLMClient:
                             if tool_call_delta.function.arguments:
                                 tool_calls[idx]['arguments'] += tool_call_delta.function.arguments
                                 yield StreamEvent(
-                                    type=StreamEventType.TOOL_CALL_DELTA.
+                                    type=StreamEventType.TOOL_CALL_DELTA,
                                     tool_call_delta=ToolCallDelta(
                                         call_id=tool_calls[idx]["id"],
                                         name = tool_call_delta.function.name,   
@@ -228,9 +237,13 @@ class LLMClient:
                 cached_tokens=response.usage.prompt_tokens_details.usage.cached_tokens,
             )
         return StreamEvent(
-                type=EventType.MESSAGE_COMPLETE,
+                type=StreamEventType.MESSAGE_COMPLETE,
                 text_delta=text_delta,
                 finish_reason=choice.finish_reason,
                 usage=usage
         )
+
+
+
+
             

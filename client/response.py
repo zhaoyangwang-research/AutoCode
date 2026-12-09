@@ -1,7 +1,10 @@
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import json
+from typing import Any
+
+
 
 @dataclass
 class TextDelta:
@@ -18,15 +21,9 @@ class StreamEventType(str, Enum):
     ERROR = "error"
 
     TOOL_CALL_START = "tool_call_start"
-    TOOL_CALL_DELET = "tool_call_delta"
+    TOOL_CALL_DELTA = "tool_call_delta"
     TOOL_CALL_COMPLETE = "tool_call_complete"
 
-
-@dataclass
-class EventType(str, Enum):
-    TEXT_DELTA = "text_delta"
-    MESSAGE_COMPLETE = "message_complete"
-    ERROR = "error"
 
 @dataclass  
 class TokenUsage:
@@ -54,14 +51,14 @@ class ToolCallDelta:
 class ToolCall:
     call_id: str
     name: str | None = None
-    arguments_delta: str = ""
+    arguments: dict[str, Any] = field(default_factory=dict)
 
 
 
 @dataclass
 class StreamEvent:
-    type: EventType
-    text_delat: TextDelta | None = None
+    type: StreamEventType
+    text_delta: TextDelta | None = None
     error: str | None = None
     finish_reason: str | None = None
     tool_call_delta: ToolCallDelta | None = None
@@ -81,15 +78,8 @@ class ToolResultMessage:
             "content": self.content,
         }
 
-    
-    
-
-
-
-
-
 def parse_tool_call_arguments(arguments_str: str) -> dict[str, Any]:
-    if not argument_str:
+    if not arguments_str:
         return {}
     try:
         return json.loads(arguments_str)
@@ -97,5 +87,3 @@ def parse_tool_call_arguments(arguments_str: str) -> dict[str, Any]:
         return {"raw_arguments": arguments_str}
 
     
-
- 

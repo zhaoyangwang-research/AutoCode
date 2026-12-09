@@ -6,7 +6,7 @@ from client.response import StreamEventType
 from context.manager import ContextManager
 from tools.registry import create_default_registry
 from config.config import Config
-from client.response import StreamEventTyoe, TokenUsage, ToolCall
+from client.response import TokenUsage
 
 
 class Agent:
@@ -82,7 +82,8 @@ class Agent:
                         tool_calls.append(event.tool_call)
 
                 elif event.type == StreamEventType.ERROR:
-                    yield AgentEvent.agent_error(event.error or "Unknown error occured")   
+                    yield AgentEvent.agent_error(event.error or "Unknown API error")
+                    return
 
                 elif event.type == StreamEventType.MESSAGE_COMPLETE:
                     usage =  event.usage

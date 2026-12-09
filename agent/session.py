@@ -5,7 +5,6 @@ from config.config import Config
 from config.loader import get_data_dir
 from context.manager import ContextManager
 from tools.registry import create_default_registry 
-from client.response import StreamEventTyoe, TokenUsage, ToolCall
 
 
 class Session:
