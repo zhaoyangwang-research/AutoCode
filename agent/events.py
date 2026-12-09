@@ -4,7 +4,7 @@ from enum import Enum
 from typing import Any
 
 from client.response import TokenUsage
-
+from tools.base import ToolResult
 
 class AgentEventType(str, Enum):
     # Aent lifecycle events
@@ -14,32 +14,34 @@ class AgentEventType(str, Enum):
 
     # Tool calls
     TOOL_CALL_START = "tool_call_start"
-    TOOL_CALL_COMPLETE = "tool_call_start"
+    TOOL_CALL_COMPLETE = "tool_call_complete"
 
     # Text streamning
     TEXT_DELTA = "text_delta"
     TEXT_COMPLETE = "text_complete"
 
 @dataclass
-class AegntEvent:
+class AgentEvent:
     type: AgentEventType
-    data: dict[str,] = field(default_factory=dict)
+    data: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def agent_start(cls, message: str) -> AgentEvent:
         return cls(
             type=AgentEventType.AGENT_START, 
             data={"message": message}
-            )
+        )
 
     @classmethod
-    def agent_end(cls,
-                  rssponse: str | None = None,
-                  usage: TokenUsage | None = None) -> AgentEvent:
+    def agent_end(
+        cls,
+        response: str | None = None,
+        usage: TokenUsage | None = None
+    ) -> AgentEvent:
         return cls(
             type=AgentEventType.AGENT_END,
             data={
-                "response": rssponse, 
+                "response": response, 
                 "usage": usage.__dict__ if usage else None,
                 }
         )
@@ -81,8 +83,12 @@ class AegntEvent:
         )
 
     @classmethod
-    def tool_call_complete(cls, 
-                           call_id: str, name: str, result: ToolResult,):
+    def tool_call_complete(
+        cls, 
+        call_id: str, 
+        name: str, 
+        result: ToolResult,
+    ):
         return cls(
             type= AgentEventType.TOOL_CALL_COMPLETE,
             data={
@@ -94,8 +100,6 @@ class AegntEvent:
                 'metadata': result.metadata,
                 'diff': result.diff.to_diff() if result.diff else None,
                 'truncated': result.truncated, 
+                'exit_code': result.exit_code,
             }, 
         )
-
-
-    
