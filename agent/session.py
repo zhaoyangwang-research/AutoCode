@@ -50,7 +50,7 @@ class Session:
         self.turn_count = 0 
 
 
-    async def initilize(self) -> None:
+    async def initialize(self) -> None:
         await self.mcp_manager.initialize()
         self.mcp_manager.register_tools(self.tool_registry)
         self.discovery_manager.discover_all()
