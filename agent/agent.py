@@ -170,7 +170,7 @@ class Agent:
             loop_detection_error = self.session.loop_detector.check_for_loop()
             if loop_detection_error:
                 loop_prompt = create_loop_breaker_prompt(loop_detection_error)
-                self.session.context_manager.add_user_message()
+                self.session.context_manager.add_user_message(loop_prompt)
 
             if usage:
                 self.session.context_manager.set_latest_usage(usage)
