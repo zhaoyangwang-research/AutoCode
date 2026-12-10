@@ -1,10 +1,20 @@
 from datetime import datetime
 import uuid
+import json
 from client.llm_client import LLMClient
 from config.config import Config
 from config.loader import get_data_dir
 from context.manager import ContextManager
 from tools.registry import create_default_registry 
+from typing import Any
+from context.compaction import ChatCompactor
+
+from context.loop_detector import LoopDetector
+from hooks.hook_system import HookSystem
+from safety.safety import ApprovalManager
+from tools.mcp.mcp_manager import MCPManager
+from tools.discovery import ToolDiscoveryManager
+
 
 
 class Session:
@@ -40,9 +50,8 @@ class Session:
         self.turn_count = 0 
 
 
-    
     async def initilize(self) -> None:
-        self.mcp_manager.initialize()
+        await self.mcp_manager.initialize()
         self.mcp_manager.register_tools(self.tool_registry)
         self.discovery_manager.discover_all()
         self.context_manager = ContextManager(
@@ -85,7 +94,6 @@ class Session:
     def get_stats(self) -> dict[str, Any]:
      
         return {
-
             'session_id': self.session_id,
             'created_at': self.created_at.isoformat(),
             'turn_count': self._turn_count,
