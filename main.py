@@ -322,6 +322,8 @@ def main(
         config = load_config(cwd=cwd)
     except Exception as e:
         console.print(f"[error]Configuration Error:{e}[/error]")
+        sys.exit(1)
+
 
     errors = config.validate()
 

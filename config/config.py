@@ -13,7 +13,7 @@ class ModelConfig(BaseModel):
 
 class ShellEnvironmentPolicy(BaseModel):
     ignore_default_excludes: bool = False
-    exclue_patterns: list[str] = Field(default_factory=["*Key*", "*Token*", "*SECRET*"])
+    exclue_patterns: list[str] = Field(default_factory=list)
     set_vars: dict[str, str] = Field(default_factory=dict)
 
 
@@ -95,7 +95,7 @@ class Config(BaseModel):
 
     approval: ApprovalPolicy = ApprovalPolicy.ON_REQUEST
     hooks_enabled: bool = False
-    hooks: list[HookConfig] = Field(default_factory=HookConfig)
+    hooks: list[HookConfig] = Field(default_factory=list)
     max_turns: int = 100
     mcp_serves: dict[str, MCPServerConfig] = Field(default_factory=dict)
 
