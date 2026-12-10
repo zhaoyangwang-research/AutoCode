@@ -39,7 +39,7 @@ class MemoryTool(Tool):
 
     def _save_memory(self, memory: dict) -> None:
         data_dir = get_data_dir()
-        data_dir.mkdir(parents=True. exist_ok=True)
+        data_dir.mkdir(parents=True, exist_ok=True)
         path = data_dir / "user_memory.json"
 
         path.write_text(json.dumps(memory, indent=2, ensure_ascii= False))

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from config.config import MCPServeConfig
+from config.config import MCPServerConfig
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport, SSETransport
 import os
@@ -25,7 +25,7 @@ class MCPClient:
     def __init__(
             self,
             name: str,
-            config: MCPServeConfig,
+            config: MCPServerConfig,
             cwd, Path,
     ) -> None:
         self.name = name
@@ -65,11 +65,11 @@ class MCPClient:
         try:
             self._client = Client(transport=self._create_transport())
 
-            await self.)client.__aenter__()
+            await self.client.__aenter__()
             tool_result = await self._client.list_tools()
 
             for tool in tool_result:
-                self._tools(tool.name) = MCPToolInfo(
+                self._tools[tool.name] = MCPToolInfo(
                     name = tool.name,
                     desception=tool.description or "",
                     input_schema = (

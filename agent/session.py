@@ -23,7 +23,7 @@ class Session:
         self.client = LLMClient(config=config)
         self.tool_registry = create_default_registry(config)
 
-        self.context_manager = ContextManager |  None = None
+        self.context_manager: ContextManager |  None = None
 
         
         self.discovery_manager = ToolDiscoveryManager(
@@ -62,7 +62,7 @@ class Session:
         
     def _load_memory(self) -> str | None:
         data_dir = get_data_dir()
-        data_dir.mkdir(parents=True. exist_ok = True)
+        data_dir.mkdir(parents=True, exist_ok = True)
         path = data_dir / "user_memory.json"
 
         if not path.exists():
