@@ -24,7 +24,7 @@ class MCPManager:
             if not server_config.enabled:
                 continue 
 
-            self._client[name] = MCPClient(
+            self._clients[name] = MCPClient(
                 name = name,
                 config = server_config,
                 cwd = self.config.cwd,
@@ -45,7 +45,7 @@ class MCPManager:
     def register_tools(self, registry: ToolRegistry) -> int:
         count = 0 
 
-        for client in self._client.values():
+        for client in self._clients.values():
             if client.status != MCPServerStatus.CONNECTED:
                 continue 
 
@@ -65,7 +65,7 @@ class MCPManager:
         disconnection_tasks = [client.disconnect() for client in self._clients.values()]
 
         await asyncio.gather(*disconnection_tasks, return_exceptions = True)
-        self._client.clear()
+        self._clients.clear()
         self._initialized = False
 
     def get_all_servers(self) -> list[dict[str, Any]]:
