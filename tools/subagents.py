@@ -16,7 +16,7 @@ class SubagentParams(BaseModel):
 @dataclass
 class SubagentDefinition:
     name: str
-    desciption: str
+    description: str
     goal_prompt: str
     allowed_tools: list[str] | None= None
     max_turns: int = 20 
@@ -125,7 +125,7 @@ class SubagentTool(Tool):
 
 CODEBASE_INVESTIGATOR = SubagentDefinition(
     name = "codebase_investigator",
-    desciption="Investigates the codebase to answer questions about code structure",
+    description="Investigates the codebase to answer questions about code structure",
     goal_prompt=""" You are a codebase investigation specialist.
 Your job is to explore and understand code to answer questions.
 Use read_file, grep, and list_dir to investigate.
@@ -137,7 +137,7 @@ DO NOT modify any files.""",
 
 CODE_REVIEWER = SubagentDefinition(
     name = "code_reviewer",
-    desciption="Reviews code changes and provides feedback on quality, and  bugs ", 
+    description="Reviews code changes and provides feedback on quality, and  bugs ", 
     goal_prompt=""" You are a code review specialist,
 Your job is to review code and provide constructive feedback,
 Look for bugs, code smells, security issues, and improvement opportunities.
