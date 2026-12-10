@@ -155,7 +155,7 @@ class Agent:
 
                 tool_call_results.append(
                     ToolResultMessage(
-                        tool_call_id=tool_call.id,
+                        tool_call_id=tool_call.call_id,
                         content = result.to_model_output(),
                         is_error = not result.success,
                     )
