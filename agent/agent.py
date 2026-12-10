@@ -85,98 +85,98 @@ class Agent:
                 elif event.type == StreamEventType.MESSAGE_COMPLETE:
                     usage =  event.usage
                     
-                self.session.context_manager.add_assistant_message(
-                    response_text or None,
-                    (    
-                        [
-                            {
-                                "id": tc.call_id,
-                                "type": "function",
-                                "function": {
-                                    "name": tc.name,
-                                    "arguments": str(tc.arguments),
-                                },
-                            }
-                            for tc in tool_calls
-                        ]
-                        if tool_calls
-                        else None
-                    ),
+            self.session.context_manager.add_assistant_message(
+                response_text or None,
+                (    
+                    [
+                        {
+                            "id": tc.call_id,
+                            "type": "function",
+                            "function": {
+                                "name": tc.name,
+                                "arguments": str(tc.arguments),
+                            },
+                        }
+                        for tc in tool_calls
+                    ]
+                    if tool_calls
+                    else None
+                ),
+            )
+
+            if response_text:
+                yield AgentEvent.text_complete(response_text)
+                self.session.loop_detector.record_action(
+                    'response',
+                    text=response_text,
                 )
 
-                if response_text:
-                    yield AgentEvent.text_complete(response_text)
-                    self.session.loop_detector.record_action(
-                        'response',
-                        text=response_text,
-                    )
-
-                if not tool_calls:
-                    if usage:
-                        self.session.context_manager.set_latest_usage(usage)
-                        self.session.context_manage.add_usage(usage)
-
-                    self.session.context_manager.prune_tool_outputs()
-
-                    return 
-                        
-
-                tool_call_results: list[ToolResultMessage] = []
-
-
-                for tool_call in tool_calls:
-                    yield AgentEvent.tool_call_start(
-                        tool_call.call_id,
-                        tool_call.name,
-                        tool_call.arguments,
-                    )
-
-                    self.session.loop_detector.record_action(
-                        "tool_call",
-                        tool_name=tool_call.name,
-                        args=tool_call.arguments,
-                    )
-
-
-                        
-                    result = await self.session.tool_registry.invoke(
-                        tool_call.name,
-                        tool_call.arguments,
-                        self.config.cwd,
-                        self.session.hook_system,
-                        self.session.approval_manager,
-                    )
-
-                    yield AgentEvent.tool_call_complete(
-                        tool_call.call_id,
-                        tool_call.name,
-                        result,
-                    )
-
-                    tool_call_results.append(
-                        ToolResultMessage(
-                            tool_call_id=tool_call.id,
-                            content = result.to_model_output(),
-                            is_error = not result.success,
-                        )
-                    )
-
-                for tool_result in tool_call_results:
-                    self.session.context_manager.add_tool_result(
-                        tool_result.tool_call_id,
-                        tool_result.content,
-                    )
-
-                loop_detection_error = self.session.loop_detector.check_for_loop()
-                if loop_detection_error:
-                    loop_prompt = create_loop_breaker_prompt(loop_detection_error)
-                    self.session.context_manager.add_user_message()
-
+            if not tool_calls:
                 if usage:
                     self.session.context_manager.set_latest_usage(usage)
-                    self.session.context_manage.add_usage(usage)
+                    self.session.context_manager.add_usage(usage)
 
                 self.session.context_manager.prune_tool_outputs()
+
+                return 
+                    
+
+            tool_call_results: list[ToolResultMessage] = []
+
+
+            for tool_call in tool_calls:
+                yield AgentEvent.tool_call_start(
+                    tool_call.call_id,
+                    tool_call.name,
+                    tool_call.arguments,
+                )
+
+                self.session.loop_detector.record_action(
+                    "tool_call",
+                    tool_name=tool_call.name,
+                    args=tool_call.arguments,
+                )
+
+
+                    
+                result = await self.session.tool_registry.invoke(
+                    tool_call.name,
+                    tool_call.arguments,
+                    self.config.cwd,
+                    self.session.hook_system,
+                    self.session.approval_manager,
+                )
+
+                yield AgentEvent.tool_call_complete(
+                    tool_call.call_id,
+                    tool_call.name,
+                    result,
+                )
+
+                tool_call_results.append(
+                    ToolResultMessage(
+                        tool_call_id=tool_call.id,
+                        content = result.to_model_output(),
+                        is_error = not result.success,
+                    )
+                )
+
+            for tool_result in tool_call_results:
+                self.session.context_manager.add_tool_result(
+                    tool_result.tool_call_id,
+                    tool_result.content,
+                )
+
+            loop_detection_error = self.session.loop_detector.check_for_loop()
+            if loop_detection_error:
+                loop_prompt = create_loop_breaker_prompt(loop_detection_error)
+                self.session.context_manager.add_user_message()
+
+            if usage:
+                self.session.context_manager.set_latest_usage(usage)
+                self.session.context_manager.add_usage(usage)
+
+            self.session.context_manager.prune_tool_outputs()
 
         yield AgentEvent.agent_error(f"Maximum turns ({max_turns}) reached")
 
