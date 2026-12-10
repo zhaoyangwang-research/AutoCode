@@ -26,7 +26,7 @@ class MCPClient:
             self,
             name: str,
             config: MCPServerConfig,
-            cwd, Path,
+            cwd: Path,
     ) -> None:
         self.name = name
         self.config = config 
