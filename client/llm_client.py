@@ -138,7 +138,11 @@ class LLMClient:
                     prompt_tokens=chunk.usage.prompt_tokens,
                     completion_tokens=chunk.usage.completion_tokens,
                     total_tokens=chunk.usage.total_tokens,
-                    cached_tokens=chunk.usage.prompt_tokens_details.usage.cached_tokens,
+                    cached_tokens=(
+                        (chunk.usage.prompt_tokens_details.cached_tokens or 0)
+                        if chunk.usage.prompt_tokens_details
+                        else 0
+                    ),
                 )
             if not chunk.choices:
                 continue
@@ -234,7 +238,11 @@ class LLMClient:
                 prompt_tokens=response.usage.prompt_tokens,
                 completion_tokens=response.usage.completion_tokens,
                 total_tokens=response.usage.total_tokens,
-                cached_tokens=response.usage.prompt_tokens_details.usage.cached_tokens,
+                cached_tokens=(
+                    (response.usage.prompt_tokens_details.cached_tokens or 0)
+                    if response.usage.prompt_tokens_details
+                    else 0
+                ),
             )
         return StreamEvent(
                 type=StreamEventType.MESSAGE_COMPLETE,
