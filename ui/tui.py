@@ -105,7 +105,7 @@ class TUI:
                 seen.add(key)
 
         remaining_keys = set(args.keys() - seen)
-        ordered.extend((key, args[key] for key in remaining_keys))
+        ordered.extend((key, args[key]) for key in remaining_keys)
 
         return ordered
 
