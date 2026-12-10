@@ -16,11 +16,11 @@ class Agent:
     def __init__(
         self, 
         config: Config,
-        confirmation_call_back: Callable[[ToolConfirmation], bool] | None = None,
+        confirmation_callback: Callable[[ToolConfirmation], bool] | None = None,
     ):
         self.config = config
         self.session: Session | None = Session(self.config)
-        self.session.approval_manager.confirmation_callback = confirmation_call_back
+        self.session.approval_manager.confirmation_callback = confirmation_callback
 
     async def run(self, message: str):
         await self.session.hook_system.trigger_before_agent(message)
