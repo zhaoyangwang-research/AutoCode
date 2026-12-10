@@ -168,7 +168,7 @@ class TUI:
             title_align = 'left',
             subtitle = Text('running', style='muted'),
             subtitle_align = 'right', 
-            border_display=border_style,
+            border_style=border_style,
             box=box.ROUNDED,
             padding=(1,2),
         )
@@ -577,7 +577,7 @@ class TUI:
             title_align = 'left',
             subtitle = Text('done' if success else 'failed', style= status_style),
             subtitle_align = 'right', 
-            border_display=border_style,
+            border_style=border_style,
             box=box.ROUNDED,
             padding=(1,2)
         )
