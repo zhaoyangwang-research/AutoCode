@@ -108,7 +108,7 @@ class ToolRegistry:
         )
 
         if approval_manager:
-            confirmation = await tool.get_confirmation()
+            confirmation = await tool.get_confirmation(invocation)
             if confirmation:
                 context = approval_manager(
                     tool_name = name,
