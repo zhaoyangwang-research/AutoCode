@@ -13,7 +13,7 @@ import logging
 logger = logging.getLogger(__name__)
 CONFIG_FILE_NAME = "config.toml"
 
-AGENT_FILE_NAME = "config.toml"
+AGENT_MD_FILE = "AGENT.MD"
 
 
 def get_config_dir() -> Path:
@@ -54,7 +54,7 @@ def _get_agent_md_files(cwd: Path) -> Path | None:
     agent_dir = current / ".ai-agent"
 
     if agent_dir.is_dir():
-        config_file = agent_dir / CONFIG_FILE_NAME
+        config_file = agent_dir / AGENT_MD_FILE
         if config_file.is_file():
             return config_file
 
