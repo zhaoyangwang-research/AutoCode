@@ -72,7 +72,7 @@ class HookSystem:
 
         env = os.environ.copy()
         env['AI_AGENT_TRIGGER'] = trigger.value
-        env['AI_AGENT_CWD'] = str[self.config.cwd]
+        env['AI_AGENT_CWD'] = str(self.config.cwd)
 
         if tool_name:
             env["AI_AGENT_TOOL_NAME"] = tool_name
