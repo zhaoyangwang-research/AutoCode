@@ -5,6 +5,9 @@ from typing import Any
 import os
 from config.loader import get_data_dir
 import json
+from client.response import TokenUsage
+
+
 
 @dataclass
 class SessionSnapshot:
@@ -12,7 +15,7 @@ class SessionSnapshot:
     cretaed_id: datetime
     updated_id: datetime
     turn_count: int
-    messages: list[dict[]str, Any]
+    messages: list[dict[str, Any]]
     total_usage: TokenUsage
 
     def to_dict(self) -> dict[str, Any]:
@@ -26,7 +29,7 @@ class SessionSnapshot:
         }
 
     @classmethod
-    def from_dict(self, data: dict[str, Any]) -> SessionSnapshot:
+    def from_dict(cls, data: dict[str, Any]) -> SessionSnapshot:
         return cls(
             session_id = data['session_id'], 
             created_at= datetime.fromisoformat(data["created_at"]),
@@ -68,8 +71,6 @@ class PersistenceManager:
 
 
 
-
-
     def list_sessions(self) -> list[dict[str, Any]]:
         sessions = []
         for file_path in self.sessions_dir.glob("*.json"):
@@ -82,11 +83,11 @@ class PersistenceManager:
                     "turn_count": data["turn_count"],
                 }
             )
-        sessions.sort(key=lambda x: x["updated_at", reverse=True])
+        sessions.sort(key=lambda x: x["updated_at"], reverse=True)
         return sessions
 
     def save_checkpoint(self, snapshot: SessionSnapshot) -> str:
-        timestampe = datetime.now().strtime("%Y%m%d_%H%M%S")
+        timestampe = datetime.now().strftime("%Y%m%d_%H%M%S")
         checkpoint_id = f"{snapshot.session_id}_{timestampe}"
         file_path = self.checkpoints_dir / f"{checkpoint_id}.json"
 
@@ -97,8 +98,8 @@ class PersistenceManager:
         return checkpoint_id
 
 
-    def load_checkpoint(self, checkpoint: str) -> SessionSnapshot | None:
-        file_path = self.sessions_dir / f"{checkpoint}.json"
+    def load_checkpoint(self, checkpoint_id: str) -> SessionSnapshot | None:
+        file_path = self.checkpoint_dir / f"{checkpoint_id}.json"
         if not file_path.exists():
             return None
 
