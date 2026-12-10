@@ -89,7 +89,7 @@ class Session:
         self.turn_count += 1
         self.updated_at = datetime.now()
 
-        return self._turn_count 
+        return self.turn_count 
 
     def get_stats(self) -> dict[str, Any]:
      
