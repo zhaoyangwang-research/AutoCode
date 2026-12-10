@@ -85,7 +85,7 @@ class Agent:
                 elif event.type == StreamEventType.MESSAGE_COMPLETE:
                     usage =  event.usage
                     
-                self.context_manager.add_assistant_message(
+                self.session.context_manager.add_assistant_message(
                     response_text or None,
                     (    
                         [
@@ -162,7 +162,7 @@ class Agent:
                     )
 
                 for tool_result in tool_call_results:
-                    self.context_manager.add_tool_result(
+                    self.session.context_manager.add_tool_result(
                         tool_result.tool_call_id,
                         tool_result.content,
                     )
