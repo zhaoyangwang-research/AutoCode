@@ -25,11 +25,11 @@ class ReadFileParams(BaseModel):
 
 class ReadFileTool(Tool):
     name = "read_file"
-    description = {
+    description = (
         "Read the contents of a text file. Returns the file content with line number."
         "For larger files, use offset and limit to read specific portions."
         "Cannot read binary files (images, executables, ext.)."
-    }
+    )
 
     kind = ToolKind.READ
    
