@@ -13,7 +13,7 @@ import logging
 logger = logging.getLogger(__name__)
 CONFIG_FILE_NAME = "config.toml"
 
-AGENT_MD_FILE = "AGENT.MD"
+AGENT_MD_FILE = "AGENTS.md"
 
 
 def get_config_dir() -> Path:
@@ -38,28 +38,13 @@ def _parse_toml(path: Path):
 
 
 def _get_project_config(cwd: Path) -> Path | None:
-    current = cwd.resolve()
-    agent_dir = current / ".ai-agent"
-
-    if agent_dir.is_dir():
-        config_file = agent_dir / CONFIG_FILE_NAME
-        if config_file.is_file():
-            return config_file
-
-    return None
+    config_file = cwd.resolve() / ".ai-agent" / CONFIG_FILE_NAME
+    return config_file if config_file.is_file() else None
 
 
-def _get_agent_md_files(cwd: Path) -> Path | None:
-    current = cwd.resolve()
-    agent_dir = current / ".ai-agent"
-
-    if agent_dir.is_dir():
-        config_file = agent_dir / AGENT_MD_FILE
-        if config_file.is_file():
-            return config_file
-
-    return None
-
+def _get_agent_md_files(cwd: Path) -> str | None:
+    path = cwd.resolve() / ".ai-agent" / AGENT_MD_FILE
+    return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
 def _merge_dicts(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
