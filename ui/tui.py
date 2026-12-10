@@ -9,7 +9,7 @@ from rich.table import Table
 from rich import box
 from rich.prompt import Prompt 
 from rich.markdown import Markdown
-from rich.box import box
+
 from utils.paths import resolve_path, display_path_rel_to_cwd
 from rich.syntax import Syntax
 from config.config import Config
