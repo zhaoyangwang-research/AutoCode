@@ -1,5 +1,6 @@
 hooks_enabled = true
 [model]
+name = "recursive/flint-v1.1:free"
 temperature = 0 
 
 

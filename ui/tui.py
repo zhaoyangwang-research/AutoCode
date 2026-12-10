@@ -80,7 +80,7 @@ class TUI:
         self._assistant_stream_open = False 
 
     def stream_assistant_delta(self, content: str) -> None:
-        self.console.print(content, end="", markig=False)
+        self.console.print(content, end="", markup=False)
 
     def _ordered_args(self, tool_name: str, args: dict[str, Any]) -> list[tuple]:
         _PREFERRED_ORDER ={
