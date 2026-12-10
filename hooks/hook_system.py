@@ -117,7 +117,7 @@ class HookSystem:
             if hook.trigger == HookTrigger.Before_Tool:
                 await self._run_hook(hook, env)
 
-    async def trigger_before_tool(
+    async def trigger_after_tool(
             self, 
             tool_name: str, 
             tool_params: dict[str, Any],
