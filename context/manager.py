@@ -98,11 +98,11 @@ class ContextManager:
         
     def get_messages(self) -> list[dict[str, Any]]:
         messages = []
-        if self._system_prompt:
+        if self.system_prompt:
             messages.append(
                 {
                     "role": "system",
-                    "content": self._system_prompt, 
+                    "content": self.system_prompt, 
                 }
             )
 
