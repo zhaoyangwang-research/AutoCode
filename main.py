@@ -152,6 +152,7 @@ class CLI:
                 try:
                     approval = ApprovalPolicy(cmd_args)
                     self.config.approval = approval
+                    self.agent.session.approval_manager.approval_policy = approval
                     console.print(
                         f"[[success]Approval policy changed to: {cmd_args} [/success]"
                     )
