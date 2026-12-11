@@ -143,7 +143,7 @@ class CLI:
             console.print(f" Hooks Enables: {self.config.hooks_enabled}")
         elif cmd_name == "/model":
             if cmd_args:
-                self.config.model_name = cmd_args
+                self.config.model.name = cmd_args
                 console.print(f"[success] Model changed to: {cmd_args} [/success]")
             else:
                 console.print(f"Current model: {self.config.model_name}")
