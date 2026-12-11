@@ -77,7 +77,9 @@ class Session:
                 return None
             lines = ["User preferences and notes:"]
             for key, entry in entries.items():
-                lines.append(f"-{key}:{entry['value']}")
+                value = entry.get("value") if isinstance(entry, dict) else entry
+                if value is not None:
+                    lines.append(f"-{key}:{value}")
 
             return "\n".join(lines)
 
