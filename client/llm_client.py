@@ -63,6 +63,7 @@ class LLMClient:
             kwargs = {
                 "model": self.config.model_name,
                 "messages": messages,
+                "temperature": self.config.temperature,
                 "stream": stream,
             }
 
