@@ -131,11 +131,11 @@ class ApprovalManager:
 
         if context.command:
             decision = self._assess_command_safety(context.command)
-            if decision != ApprovalDecision.NEEDS_CONFIMRATION:
+            if decision != ApprovalDecision.NEEDS_CONFIRMATION:
                 return decision
 
         for path in context.affected_paths:
-            path_decision = ApprovalDecision.NEEDS_CONFIMRATION
+            path_decision = ApprovalDecision.NEEDS_CONFIRMATION
             if path.is_relative_to(self.cwd):
                 path_decision = ApprovalDecision.APPROVED
             else:
@@ -143,8 +143,8 @@ class ApprovalManager:
 
         if context.is_dangerous:
             if self.approval_policy == ApprovalPolicy.YOLO:
-                return ApprovalDecision.APPRROVED
-            return ApprovalDecision.NEEDS_CONFIMRATION
+                return ApprovalDecision.APPROVED
+            return ApprovalDecision.NEEDS_CONFIRMATION
 
         return ApprovalDecision.APPROVED
 
