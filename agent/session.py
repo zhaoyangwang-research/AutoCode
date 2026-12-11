@@ -101,7 +101,7 @@ class Session:
             'turn_count': self.turn_count,
             'message_count': self.context_manager.message_count,
             'token_usage': self.context_manager.total_usage, 
-            'token_count': len(self.tool_registry.get_tools()),
+            'tool_count': len(self.tool_registry.get_tools()),
             'mcp_servers': len(self.tool_registry.connected_mcp_servers), 
         } 
 
