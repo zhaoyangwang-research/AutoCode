@@ -110,7 +110,7 @@ class ToolRegistry:
         if approval_manager:
             confirmation = await tool.get_confirmation(invocation)
             if confirmation:
-                context = approval_manager(
+                context = ApprovalContext(
                     tool_name = name,
                     params = params,
                     is_mutating=tool.is_mutating(params),
