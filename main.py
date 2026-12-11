@@ -137,7 +137,7 @@ class CLI:
             console.print("\n[bold] Current Configuration[/bold]")
             console.print(f"Model: {self.config.model_name}")
             console.print(f"Temperature: {self.config.temperature}")
-            console.print(f"Approval: {self.config.approval_policy.value}")
+            console.print(f"Approval: {self.config.approval.value}")
             console.print(f" Working Dir: {self.config.cwd}")
             console.print(f" Max Turns: {self.config.max_turns}")
             console.print(f" Hooks Enables: {self.config.hooks_enabled}")
