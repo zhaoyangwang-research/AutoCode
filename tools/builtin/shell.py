@@ -120,7 +120,7 @@ class ShellTool(Tool):
 
         output = ""
         if stdout.strip():
-            output += stdout.rstrop()
+            output += stdout.rstrip()
 
         if stderr.strip():
             output += '\n--- stdrr ---\n'

@@ -13,7 +13,7 @@ class ModelConfig(BaseModel):
 
 class ShellEnvironmentPolicy(BaseModel):
     ignore_default_excludes: bool = False
-    exclue_patterns: list[str] = Field(default_factory=list)
+    exclude_patterns: list[str] = Field(default_factory=list)
     set_vars: dict[str, str] = Field(default_factory=dict)
 
 
