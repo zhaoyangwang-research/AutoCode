@@ -57,7 +57,7 @@ class HookSystem:
             )
         except asyncio.TimeoutError:
             if sys.platform != "win32":
-                os.killpg(os.getpdig(process.pid), signal.SIGKILL)
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
             else:
                 process.kill()
             await process.wait()
