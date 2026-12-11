@@ -76,8 +76,8 @@ class LLMClient:
                         async for event in self._stream_response(client, kwargs):
                             yield event
                     else:
-                        event = await self._non_stream_response(client, kwargs)
-                        yield event 
+                        async for event in self._non_stream_response(client, kwargs):
+                            yield event
                     return   
 
                 except APIConnectionError as e:
@@ -210,7 +210,7 @@ class LLMClient:
             self, 
             client: AsyncOpenAI, 
             kwargs: dict[str, Any],
-    ) -> StreamEvent:
+    ) -> AsyncGenerator[StreamEvent, None]:
         response = await client.chat.completions.create(**kwargs)
         choice = response.choices[0]
         message = choice.message
@@ -219,6 +219,10 @@ class LLMClient:
 
         if message.content:
             text_delta = TextDelta(content=message.content)
+            yield StreamEvent(
+                type=StreamEventType.TEXT_DELTA,
+                text_delta=text_delta,
+            )
 
         tool_calls: list[ToolCall] = []
         if message.tool_calls:
@@ -230,6 +234,12 @@ class LLMClient:
                         arguments=parse_tool_call_arguments(tc.function.arguments)
                     )
                 )
+
+        for tool_call in tool_calls:
+            yield StreamEvent(
+                type=StreamEventType.TOOL_CALL_COMPLETE,
+                tool_call=tool_call,
+            )
                 
         usage = None
 
@@ -244,7 +254,7 @@ class LLMClient:
                     else 0
                 ),
             )
-        return StreamEvent(
+        yield StreamEvent(
                 type=StreamEventType.MESSAGE_COMPLETE,
                 text_delta=text_delta,
                 finish_reason=choice.finish_reason,
