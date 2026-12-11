@@ -51,7 +51,7 @@ class CLI:
                     if not user_input:
                         continue 
 
-                    if user_input.startswith("/"):
+                    if user_input.startswith("/") or user_input.lower() == "quit":
                         should_continue = await self._handle_command(user_input)
                         if not should_continue:
                             break
@@ -127,13 +127,13 @@ class CLI:
         cmd_args = parts[1] if len(parts) > 1 else ""
         if cmd_name == "/exit" or cmd_name == "quit":
             return False
-        elif command == "/help":
+        elif cmd_name == "/help":
             self.tui.show_help()
-        elif command == "/clear":
+        elif cmd_name == "/clear":
             self.agent.session.context_manager.clear()
             self.agent.session.loop_detector.clear()
             console.print("[success]Conversation Cleared [/success]")
-        elif command == "/config":
+        elif cmd_name == "/config":
             console.print("\n[bold] Current Configuration[/bold]")
             console.print(f"Model: {self.config.model_name}")
             console.print(f"Temperature: {self.config.temperature}")
