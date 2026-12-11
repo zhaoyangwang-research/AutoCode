@@ -54,7 +54,7 @@ class ToolDiscoveryManager:
 
     def discover_from_directory(self, directory: Path) -> None:
         tool_dir = directory / ".ai-agent" / "tools"
-        if not tool_dir.is_dir() or not tool_dir.is_dir():
+        if not tool_dir.is_dir():
             return
 
         for py_file in sorted(tool_dir.glob("*.py")):

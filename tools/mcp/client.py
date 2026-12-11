@@ -38,7 +38,7 @@ class MCPClient:
 
     @property 
     def tools(self) -> list[MCPToolInfo]:
-        return list[self._tools.values()]
+        return list(self._tools.values())
 
     def _create_transport(self) -> StdioTransport | SSETransport:
         if self.config.command:
@@ -65,16 +65,18 @@ class MCPClient:
         try:
             self._client = Client(transport=self._create_transport())
 
-            await self.client.__aenter__()
+            await self._client.__aenter__()
             tool_result = await self._client.list_tools()
 
             for tool in tool_result:
+                input_schema = getattr(tool, "inputSchema", None)
+                if input_schema is None:
+                    input_schema = getattr(tool, "input_schema", {})
+
                 self._tools[tool.name] = MCPToolInfo(
                     name = tool.name,
-                    desception=tool.description or "",
-                    input_schema = (
-                        tool.input_schema if hasattr(tool, "inputSchema") else {}
-                    ),
+                    description=tool.description or "",
+                    input_schema=input_schema,
                     server_name = self.name,
                 )
             self.status = MCPServerStatus.CONNECTED

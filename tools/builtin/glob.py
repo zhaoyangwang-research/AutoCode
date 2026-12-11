@@ -27,7 +27,7 @@ class GlobTool(Tool):
             return ToolResult.error_result(f"Directory does not exist: {search_path}")
        
         try:
-            matches = list(search_path.glob(params.pattern()))
+            matches = list(search_path.glob(params.pattern))
             matches = [p for p in matches if p.is_file()]
         except Exception as e:
             return ToolResult.error_result(f"Error searching: {e}")
@@ -56,14 +56,14 @@ class GlobTool(Tool):
     def _find_files(self, search_path: Path) -> list[Path]:
         files = []
         for root, dirs, filenames in os.walk(search_path):
-            dir[:] = [
+            dirs[:] = [
                 d 
                 for d in dirs 
-                if d not in {'node_modules', '__pycach__', '.git', '.venv', 'venv'}
+                if d not in {'node_modules', '__pycache__', '.git', '.venv', 'venv'}
             ]
 
             for filename in filenames:
-                if filename.startwith('.'):
+                if filename.startswith('.'):
                     continue
                 
                 file_path = Path(root) / filename

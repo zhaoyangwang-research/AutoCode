@@ -51,7 +51,7 @@ class MCPManager:
 
             for tool_info in client.tools:
                 mcp_tool = MCPTool(
-                    tool_inf = tool_info,
+                    tool_info = tool_info,
                     client=client,
                     config = self.config,
                     name=f"{client.name}__{tool_info.name}"

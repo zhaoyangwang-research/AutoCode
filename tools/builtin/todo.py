@@ -25,7 +25,7 @@ class TodosTool(Tool):
         if params.action.lower() == 'add':
             if not params.content:
                 return ToolResult.error_result(f"'content' required for 'add' action")
-            todo_id = str(uuid.uuid4()[:8])
+            todo_id = str(uuid.uuid4())[:8]
             self._todos[todo_id] = params.content 
 
             return ToolResult.sucess_result(

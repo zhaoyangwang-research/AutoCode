@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 class WebFetchParams(BaseModel):
     url: str = Field(..., description = "URL to fetch (must be http:// or https://)")
-    timeout: str = Field(
+    timeout: int = Field(
         30,
         ge = 5,
         le = 120,

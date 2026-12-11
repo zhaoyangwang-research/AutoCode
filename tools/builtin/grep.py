@@ -49,12 +49,16 @@ class GrepTool(Tool):
             lines = content.splitlines()
             file_matches = False
 
-            output_lines = []
             for i, line in enumerate(lines, start = 1):
                 if pattern.search(line):
                     matches += 1
                     if not file_matches:
-                        rel_path = file_path.relative_to(invocation.cwd)
+                        try:
+                            rel_path = file_path.resolve().relative_to(
+                                invocation.cwd.resolve()
+                            )
+                        except ValueError:
+                            rel_path = file_path
                         output_lines.append(f"=== {rel_path} ===")
                         file_matches = True
                     output_lines.append(f"{i}:{line}")
@@ -85,13 +89,13 @@ class GrepTool(Tool):
     def _find_files(self, search_path: Path) -> list[Path]:
         files = []
         for root, dirs, filenames in os.walk(search_path):
-            dir[:] = [
+            dirs[:] = [
                 d 
                 for d in dirs 
-                if d not in {'node_modules', '__pycach__', '.git', '.venv', 'venv'}
+                if d not in {'node_modules', '__pycache__', '.git', '.venv', 'venv'}
             ]
             for filename in filenames:
-                if filename.startwith('.'):
+                if filename.startswith('.'):
                     continue
                 
                 file_path = Path(root) / filename

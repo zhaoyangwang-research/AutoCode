@@ -18,7 +18,7 @@ class WriteFileParams(BaseModel):
 
     content: str = Field(..., description="Content to write to the file" )
 
-    created_directions: bool = Field(
+    created_directories: bool = Field(
         True, description = "Create parent directories if they don't exist"
     )
 

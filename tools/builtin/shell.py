@@ -11,8 +11,8 @@ BLOCKED_COMMANDS = {
     "rm -rf /",
     "rm -rf ~",
     "rm -rf /*",
-    "dd if=/dev/zerp",
-    "dd if=/deve/random",
+    "dd if=/dev/zero",
+    "dd if=/dev/random",
     "mkfs",
     "fdisk",
     "parted",
@@ -123,14 +123,14 @@ class ShellTool(Tool):
             output += stdout.rstrip()
 
         if stderr.strip():
-            output += '\n--- stdrr ---\n'
+            output += '\n--- stderr ---\n'
             output += stderr.rstrip()
 
         if exit_code !=0:
             output += f"\nExit code: {exit_code}"
 
         if len(output) > 100*1024:
-            output = output[:100*1024] + "\n... [output truncaetd]"
+            output = output[:100*1024] + "\n... [output truncated]"
 
         return ToolResult(
             success = exit_code ==0,

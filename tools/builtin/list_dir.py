@@ -40,7 +40,7 @@ class ListDirTool(Tool):
         lines = []
 
         for item in items: 
-            if items.is_dir():
+            if item.is_dir():
                 lines.append(f"{item.name}/")
             else:
                 lines.append(item.name)

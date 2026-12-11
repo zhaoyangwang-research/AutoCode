@@ -48,7 +48,7 @@ class MemoryTool(Tool):
         params = MemoryParams(**invocation.params)
 
         if params.action.lower() == "set":
-            if not params.key or not params.value:
+            if not params.key or not params.values:
                 return ToolResult.error_result(
                     "'key' and 'value' are required for 'set' action"
                 )
@@ -60,7 +60,7 @@ class MemoryTool(Tool):
             return ToolResult.success_result(f"Set memory:{params.key}")
 
         elif params.action.lower() == "get":
-            if not params.get:
+            if not params.key:
                 return ToolResult.error_result("'key' required for 'get' action")
 
             memory = self._load_memory()
@@ -87,7 +87,7 @@ class MemoryTool(Tool):
             if params.key not in memory.get('entries', {}):
                 return ToolResult.success_result(f"Memory not found: {params.key}")
 
-            del memory['entires'][params.key]
+            del memory['entries'][params.key]
             self._save_memory(memory)
 
             return ToolResult.success_result(f"Deleted memory: {params.key}")
@@ -118,7 +118,7 @@ class MemoryTool(Tool):
         elif params.action == "clear":
             memory = self._load_memory()
             count = len(memory.get("entries", {}))
-            memory["entities"] = {}
+            memory["entries"] = {}
 
             self._save_memory(memory)
             return ToolResult.success_result(f"Cleared {count} memory entries")

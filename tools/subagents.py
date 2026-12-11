@@ -62,7 +62,7 @@ class SubagentTool(Tool):
 
         prompt = f"""you are a specialized sub-agent with a specific task to complete.
 
-        {self.definiton.goal_prompt}
+        {self.definition.goal_prompt}
 
         YOUR TASK:
         {params.goal}
@@ -81,12 +81,26 @@ class SubagentTool(Tool):
         try:
             async with Agent(subagent_config) as agent:
 
-                deadline = (
-                    asyncio.get_event_loop().time + self.definition.timeout_seconds
-                )
-                async for event in agent.run(prompt):
-                    if asyncio.get_event_loop().time() > deadline:
+                loop = asyncio.get_running_loop()
+                deadline = loop.time() + self.definition.timeout_seconds
+                events = agent.run(prompt).__aiter__()
+                while True:
+                    remaining = deadline - loop.time()
+                    if remaining <= 0:
                         terminate_response = "timeout"
+                        error = "Sub-agent timed out"
+                        final_response = "Sub-agent timed out"
+                        break
+
+                    try:
+                        event = await asyncio.wait_for(
+                            events.__anext__(), timeout=remaining
+                        )
+                    except StopAsyncIteration:
+                        break
+                    except asyncio.TimeoutError:
+                        terminate_response = "timeout"
+                        error = "Sub-agent timed out"
                         final_response = "Sub-agent timed out"
                         break
 
@@ -119,7 +133,7 @@ class SubagentTool(Tool):
         """
 
         if error:
-            return ToolResult.error_results(result)
+            return ToolResult.error_result(result)
 
         return ToolResult.success_result(result)
 

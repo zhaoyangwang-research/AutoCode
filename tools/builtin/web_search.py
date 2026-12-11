@@ -4,7 +4,7 @@ from ddgs import DDGS
 
 class WebSearchParams(BaseModel):
     query: str = Field(..., description = 'Search query')
-    path: str = Field(
+    max_results: int = Field(
         10,
         ge = 1,
         le = 20,
@@ -26,6 +26,7 @@ class WebSearchTool(Tool):
                 region='us-en', 
                 safesearch='off', 
                 timelimit='y',
+                max_results=params.max_results,
                 page=1, 
                 backend="auto",
             )

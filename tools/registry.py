@@ -140,10 +140,7 @@ class ToolRegistry:
             logger.exception(f"Tool {name} raised unexpeceted error")
             result= ToolResult.error_result(
                 f"Internal error {str(e)}",
-                metadata ={
-                    "tool_name",
-                    name,
-                },
+                metadata={"tool_name": name},
             )
         
         await hook_system.trigger_after_tool(name, params, result)
