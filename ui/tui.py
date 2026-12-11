@@ -85,14 +85,14 @@ class TUI:
     def _ordered_args(self, tool_name: str, args: dict[str, Any]) -> list[tuple]:
         _PREFERRED_ORDER ={
             'read_file':['path', 'offset', 'limit'],
-            'write_file':["path", "create_directories", "content"],
+            'write_file':["path", "created_directories", "content"],
             'edit':  ["path", "replace_all", "old_string", "new_string"], 
             "shell": ["command", "timeout", "cwd"],
             "list_dir": ["path", "include_hidden"], 
             "grep": ["path", "case_insensitive", "pattern"], 
             "glob": ["path", "pattern"], 
             "todos": ["id", "action", "content"],
-            'memory': ["action", "key", "value"], 
+            'memory': ["action", "key", "values"],
         }
         
         preferred = _PREFERRED_ORDER.get(tool_name, [])
@@ -104,8 +104,7 @@ class TUI:
                 ordered.append((key, args[key]))
                 seen.add(key)
 
-        remaining_keys = set(args.keys() - seen)
-        ordered.extend((key, args[key]) for key in remaining_keys)
+        ordered.extend((key, args[key]) for key in args if key not in seen)
 
         return ordered
 
@@ -121,13 +120,13 @@ class TUI:
             if isinstance(value, str):
                 if key in {'content', 'old_string', 'new_string'}:
                     line_count = len(value.splitlines()) or 0
-                    byte_count = len(value.encode('utf-8', error='replace'))
+                    byte_count = len(value.encode('utf-8', errors='replace'))
                     value = f"<{line_count} lines • {byte_count} bytes>"
 
             if isinstance(value, bool):
-                return str(value)
+                value = str(value)
  
-            table.add_row(key, value)
+            table.add_row(str(key), str(value))
 
         return table
 
@@ -178,12 +177,16 @@ class TUI:
 
     def _extract_read_file_code(self, text: str) -> tuple[int, str] | None:
         body = text 
-        header_match = re.match(r"^Showing lines (\d+)-(\d+) of (\d+)\n\n", text)
+        header_match = re.match(
+            r"^Showing lines\s+(\d+)\s*-\s*(\d+)\s+of\s+(\d+)\s*\n\n",
+            text,
+            flags=re.IGNORECASE,
+        )
         if header_match:
             body = text[header_match.end() :]
 
         code_lines: list[str] = []
-        start_lines: int | None = None
+        start_line: int | None = None
 
         for line in body.splitlines():
             m = re.match(r"^\s*(\d+)\|(.*)$", line)
@@ -279,41 +282,48 @@ class TUI:
         if name == "read_file" and success:
 
             if primary_path:
-                    
-                start_line, code = self._extract_read_file_code(output)
+                parsed = self._extract_read_file_code(output)
+                if parsed is not None:
+                    start_line, code = parsed
+                    shown_start = metadata.get('shown_start')
+                    shown_end = metadata.get('shown_end')
+                    total_lines = metadata.get("total_lines")
+                    pl = self._guess_language(primary_path)
 
-                shown_start = metadata.get('shown_start')
-                shown_end = metadata.get('shown_end')
-                total_lines = metadata.get("total_lines")
-                pl = self._guess_language(primary_path)
+                    header_parts = [display_path_rel_to_cwd(primary_path, self.cwd), "•"]
+                    if shown_start and shown_end and total_lines:
+                        header_parts.append(
+                            f"lines {shown_start}-{shown_end} of {total_lines}"
+                        )
 
-                blocks.append(Text())
-
-                header_parts = [display_path_rel_to_cwd(primary_path, self.cwd)]
-                header_parts.append("•")
-
-                if shown_start and shown_end and total_lines:
-                    header_parts.append(
-                        f"lines {shown_start}-{shown_end} of {total_lines}"
+                    blocks.append(Text("".join(header_parts), style="muted"))
+                    blocks.append(
+                        Syntax(
+                            code,
+                            pl,
+                            theme="monokai",
+                            line_numbers=True,
+                            start_line=start_line,
+                            word_wrap=False,
+                        )
                     )
-
-                header = "".join(header_parts)
-                blocks.append(Text(header, style="muted"))
-                blocks.append(
-                    Syntax(
-                        code,
-                        pl,
-                        theme="monokai",
-                        line_numbers = True,
-                        start_line = start_line,
-                        word_wrap= False,
+                else:
+                    output_display = truncate_text(
+                        output, self.config.model_name, self._max_block_tokens
                     )
-                )
+                    blocks.append(
+                        Syntax(
+                            output_display,
+                            self._guess_language(primary_path),
+                            theme="monokai",
+                            word_wrap=False,
+                        )
+                    )
             else:
                 output_display = truncate_text(
-                    output, 
-                    "", 
-                    self._max_block_tokens
+                    output,
+                    self.config.model_name,
+                    self._max_block_tokens,
                 )
                 
                 blocks.append(
@@ -321,7 +331,7 @@ class TUI:
                     output_display,
                     'text',
                     theme = "monokai",
-                    world_wrap = False,
+                    word_wrap=False,
                     )
                 )
 
@@ -354,7 +364,7 @@ class TUI:
             output_display = truncate_text(
                 output, 
                 self.config.model_name,
-                self._max_blocks_token,
+                self._max_block_tokens,
             )
 
             blocks.append(
@@ -469,7 +479,7 @@ class TUI:
 
         elif name == 'web_fetch' and success:
             status_code = metadata.get("status_code")
-            content_length = metadata.get("content_length")
+            content_length = metadata.get("context_length")
             url = args.get("url")
             summary = []
 
@@ -482,7 +492,7 @@ class TUI:
                 blocks.append(url)
 
             if summary:
-                blocks.append(Text("•".join(str(summary)), style = "muted"))
+                blocks.append(Text(" • ".join(summary), style="muted"))
 
             output_display = truncate_text(
                 output, 
@@ -525,7 +535,7 @@ class TUI:
                 summary.append(action)
             if isinstance(key, str) and key:
                 summary.append(key)
-            if isinstance('found', bool):
+            if isinstance(found, bool):
                 summary.append('found' if found else 'missing')
 
             if summary:
@@ -534,7 +544,7 @@ class TUI:
             output_display = truncate_text(
                 output,
                 self.config.model_name,
-                self._max_blocks_tokens,
+                self._max_block_tokens,
             )
 
             blocks.append(
