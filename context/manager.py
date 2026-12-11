@@ -157,7 +157,7 @@ I'll continue with the REMAININH tasks only, starting from where we talk
         ack_item = MessageItem(
                     role='assistant',
                     content=ack_content,
-                    token_count = count_tokens(ack_item, self._model_name), 
+                    token_count = count_tokens(ack_content, self._model_name),
                 )
         
         self._messages.append(ack_item)
@@ -170,7 +170,7 @@ I'll continue with the REMAININH tasks only, starting from where we talk
         continue_item = MessageItem(
             role='user',
             content=continue_content,
-            token_count = count_tokens(continue_item, self._model_name), 
+            token_count = count_tokens(continue_content, self._model_name),
         )
 
         self._messages.append(continue_item)
@@ -191,13 +191,13 @@ I'll continue with the REMAININH tasks only, starting from where we talk
                     break
 
                 tokens = msg.token_count or count_tokens(msg.content, self._model_name)
-                total_tokens += total_tokens
+                total_tokens += tokens
 
                 if total_tokens > self.Prune_protect_tokens:
                     pruned_tokens += tokens
                     to_prune.append(msg)   
 
-        if pruned_tokens > self.Prune_minimum_tokens:
+        if pruned_tokens < self.Prune_minimum_tokens:
             return 0 
 
         pruned_count = 0 
@@ -216,11 +216,6 @@ I'll continue with the REMAININH tasks only, starting from where we talk
 
 
 
-    
-
-        
-
-        
 
 
 
@@ -245,7 +240,6 @@ I'll continue with the REMAININH tasks only, starting from where we talk
 
 
 
-        
 
 
 
@@ -257,4 +251,10 @@ I'll continue with the REMAININH tasks only, starting from where we talk
 
 
 
-        
+
+
+
+
+
+
+

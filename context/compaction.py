@@ -34,18 +34,17 @@ class ChatCompactor:
                     if len(content)>3000:
                         truncated += '\n...[reponse truncated]'
 
-                    output.append('Assistant:\n{truncated}')
+                    output.append(f'Assistant:\n{truncated}')
 
 
                 if msg.get("tool_calls"):
                     for tc in msg["tool_calls"]:
                         func = tc.get("function", {})
                         name = func.get("name", "unknown")
-                        args = func.get("arguments" "{}")
-
-                    if len(args) > 500:
-                        args = args[:5000]
-                    tool_details.append(f" - {name}({args})")
+                        args = str(func.get("arguments", "{}"))
+                        if len(args) > 5000:
+                            args = args[:5000] + "...[truncated]"
+                        tool_details.append(f" - {name}({args})")
 
                     output.append('Assistant called tools:\n' + '\n'.join(tool_details))
 
@@ -55,9 +54,9 @@ class ChatCompactor:
                     if len(content)>1500:
                         truncated += '\n...[message truncated]'
 
-                    output.append('Assistant:\n{truncated}')
+                    output.append(f'User:\n{truncated}')
 
-            return "\n\n---\n\n".join(output)
+        return "\n\n---\n\n".join(output)
             
     async def compress(
             self, 
@@ -89,12 +88,13 @@ class ChatCompactor:
             ):
                 if event.type == StreamEventType.MESSAGE_COMPLETE:
                     usage = event.usage
-                    summary += event.text_delta.Error
+                    if event.text_delta:
+                        summary += event.text_delta.content
 
             if not summary or not usage:
                 return None, None
 
-            return summary, None
+            return summary, usage
 
         except Exception:
             return None, None 
