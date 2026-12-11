@@ -482,7 +482,7 @@ class TUI:
                 blocks.append(url)
 
             if summary:
-                blocks.append(Text("•".join(str(summary)), syle = "muted"))
+                blocks.append(Text("•".join(str(summary)), style = "muted"))
 
             output_display = truncate_text(
                 output, 
