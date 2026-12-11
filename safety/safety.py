@@ -73,7 +73,7 @@ Safe_patterns = [
 
 def is_dangerous_command(command: str) -> bool:
     for pattern in Dangerous_patterns:
-        if re.search(pattern, command, re.IGNOGECASE):
+        if re.search(pattern, command, re.IGNORECASE):
             return True
 
     return False
