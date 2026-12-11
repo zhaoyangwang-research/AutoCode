@@ -2,6 +2,7 @@ from config.config import ApprovalPolicy
 from pathlib import Path
 from enum import Enum
 from typing import Awaitable, Callable
+import inspect
 from tools.base import ToolConfirmation
 import re
 from dataclasses import dataclass
@@ -91,11 +92,13 @@ class ApprovalManager:
         self,
         approval_policy: ApprovalPolicy,
         cwd: Path,
-        confirmaton_callback: Callable[[ToolConfirmation], bool] | None = None,           
+        confirmation_callback: Callable[
+            [ToolConfirmation], bool | Awaitable[bool]
+        ] | None = None,
     ) -> None:
         self.approval_policy = approval_policy
         self.cwd = cwd 
-        self.confirmaton_callback = confirmaton_callback
+        self.confirmation_callback = confirmation_callback
 
 
     def _assess_command_safety(self, command: str) -> ApprovalDecision:
@@ -149,11 +152,13 @@ class ApprovalManager:
         return ApprovalDecision.APPROVED
 
     async def request_confirmation(self, confirmation: ToolConfirmation) -> bool:
-        if self._confirmation_callback:
-            result = await self.confirmation_callback(confirmation)
-            return result 
+        if self.confirmation_callback is None:
+            return False
 
-        return True
+        result = self.confirmation_callback(confirmation)
+        if inspect.isawaitable(result):
+            result = await result
+        return bool(result)
 
         
 

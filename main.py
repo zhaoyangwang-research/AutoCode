@@ -22,7 +22,10 @@ class CLI:
         self.tui = TUI(config, console)
 
     async def run_single(self, message: str) -> str | None:
-        async with Agent(self.config) as agent:
+        async with Agent(
+            self.config,
+            confirmation_callback=self.tui.handle_confirmation,
+        ) as agent:
             self.agent = agent 
             return await self._process_message(message)
 
@@ -243,6 +246,9 @@ class CLI:
                     await self.agent.session.client.close()
                     await self.agent.session.mcp_manager.shutdown()  
 
+                    session.approval_manager.confirmation_callback = (
+                        self.tui.handle_confirmation
+                    )
                     self.agent.session = session
                     console.print(
                         f"[success]Resumed session: {session.session_id}[/success]"
@@ -293,6 +299,9 @@ class CLI:
                     await self.agent.session.client.close()
                     await self.agent.session.mcp_manager.shutdown()    
 
+                    session.approval_manager.confirmation_callback = (
+                        self.tui.handle_confirmation
+                    )
                     self.agent.session = session
                     console.print(f"[success] Resumed session: {session.session_id}, checkpoint: {checkpoint_id}[/success]")
 
