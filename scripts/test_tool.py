@@ -5,9 +5,9 @@ import sys
 import json
 from datetime import datetime
 
-def main();
+def main():
     trigger = os.environ.get("AI_AGENT_TRIGGER")
-    cwd = os.environ.get("AI_AGENT_CWD")
+    cwd = os.environ.get("AI_AGENT_CWD") or os.getcwd()
     tool_name = os.environ.get("AI_AGENT_TOOL_NAME")
     user_message = os.environ.get("AI_AGENT_USER_MESSAGE")
     error = os.environ.get("AI_AGENT_ERROR")
@@ -21,7 +21,7 @@ def main();
         "error": error,
     }
 
-    log_path = os.path.expanduser("/desktop/ai-agent/hook.log")
+    log_path = os.path.join(cwd, "hook.log")
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
     with open(log_path, "a") as f:
         f.write(f"[HOOK] {json.dumps(log_data)}\n")
@@ -32,4 +32,4 @@ def main();
 if __name__ == "__main__":
     main()
 
-    
+
