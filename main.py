@@ -303,7 +303,7 @@ class CLI:
                         self.tui.handle_confirmation
                     )
                     self.agent.session = session
-                    console.print(f"[success] Resumed session: {session.session_id}, checkpoint: {checkpoint_id}[/success]")
+                    console.print(f"[success] Resumed session: {session.session_id}, checkpoint: {cmd_args}[/success]")
 
         else: 
             console.print(f"[error]Unknon command: {command}[/error]")

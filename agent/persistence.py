@@ -12,8 +12,8 @@ from client.response import TokenUsage
 @dataclass
 class SessionSnapshot:
     session_id: str
-    cretaed_id: datetime
-    updated_id: datetime
+    created_at: datetime
+    updated_at: datetime
     turn_count: int
     messages: list[dict[str, Any]]
     total_usage: TokenUsage
@@ -21,8 +21,8 @@ class SessionSnapshot:
     def to_dict(self) -> dict[str, Any]:
         return {
             'session_id': self.session_id,
-            'created_id': self.created_id.isoformat(),
-            'updated_at': self.updated_id.isoformat(),
+            'created_at': self.created_at.isoformat(),
+            'updated_at': self.updated_at.isoformat(),
             'turn_count': self.turn_count,
             'messages': self.messages, 
             'total_usage': self.total_usage.__dict__, 
@@ -36,7 +36,7 @@ class SessionSnapshot:
             updated_at = datetime.fromisoformat(data["updated_at"]),
             turn_count= data["turn_count"],
             messages= data["messages"],
-            total_usgae = TokenUsage(**data['total_usage']),
+            total_usage= TokenUsage(**data['total_usage']),
         )
 
 
@@ -89,7 +89,7 @@ class PersistenceManager:
     def save_checkpoint(self, snapshot: SessionSnapshot) -> str:
         timestampe = datetime.now().strftime("%Y%m%d_%H%M%S")
         checkpoint_id = f"{snapshot.session_id}_{timestampe}"
-        file_path = self.checkpoints_dir / f"{checkpoint_id}.json"
+        file_path = self.checkpoint_dir / f"{checkpoint_id}.json"
 
         with open(file_path, "w", encoding='utf-8') as fp:
             json.dump(snapshot.to_dict(),fp, indent=2)
