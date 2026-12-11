@@ -14,11 +14,11 @@ def main():
 
     log_data = {
         "time_step": datetime.now().isoformat(),
+        "trigger": trigger,
         "error": error,
         "cwd": cwd,
         "tool_name": tool_name,
         "user_message": user_message,
-        "error": error,
     }
 
     log_path = os.path.join(cwd, "hook.log")
