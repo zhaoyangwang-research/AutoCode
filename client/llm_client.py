@@ -64,6 +64,7 @@ class LLMClient:
                 "model": self.config.model_name,
                 "messages": messages,
                 "temperature": self.config.temperature,
+                "max_tokens": self.config.model.max_output_tokens,
                 "stream": stream,
             }
 

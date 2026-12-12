@@ -2,6 +2,7 @@ from config.config import Config, HookConfig, HookTrigger
 import asyncio
 import json
 import os
+import shlex
 import signal 
 import sys
 import tempfile
@@ -26,10 +27,18 @@ class HookSystem:
                 with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as f:
                     f.write("#!/bin/bash\n")
                     f.write(hook.script)
+                    f.flush()
                     script_path = f.name
                     try:
                         os.chmod(script_path, 0o755)
-                        await self._run_command(script_path, hook.timeout_sec, env)
+                        # Run the generated script through Bash explicitly. This
+                        # avoids relying on the temporary file's executable
+                        # format being recognized by the platform shell.
+                        await self._run_command(
+                            f"bash {shlex.quote(script_path)}",
+                            hook.timeout_sec,
+                            env,
+                        )
                     finally:
                         os.unlink(script_path)
         except Exception as e:
@@ -51,7 +60,7 @@ class HookSystem:
             )
 
         try:
-            await asyncio.wait_for(
+            _, stderr = await asyncio.wait_for(
                 process.communicate(),
                 timeout=timeout,
             )
@@ -61,6 +70,14 @@ class HookSystem:
             else:
                 process.kill()
             await process.wait()
+            raise TimeoutError(f"Hook timed out after {timeout} seconds")
+
+        if process.returncode:
+            error_text = stderr.decode(errors="replace").strip()
+            raise RuntimeError(
+                f"Hook command exited with status {process.returncode}"
+                + (f": {error_text}" if error_text else "")
+            )
 
     def _build_env(
             self,
