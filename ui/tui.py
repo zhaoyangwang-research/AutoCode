@@ -411,7 +411,7 @@ class TUI:
             if isinstance(matches, int):
                 summary.append(f"{matches} matches")
             if isinstance(files_searched, int):
-                summary.apend(f"searched {files_searched} files")
+                summary.append(f"searched {files_searched} files")
 
             if summary:
                 blocks.append(Text(" • ".join(summary), style = 'muted'))
